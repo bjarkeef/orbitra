@@ -1,19 +1,19 @@
 <template>
-  <div class="actor-graph relative w-full rounded-xl overflow-hidden bg-slate-950 border border-slate-700/60">
+  <div class="actor-graph relative h-full w-full overflow-hidden bg-slate-950">
     <canvas
       ref="canvas"
-      class="block w-full select-none transition-opacity duration-300"
+      class="absolute inset-0 block h-full w-full select-none transition-opacity duration-300"
       :class="[cursorClass, loading && !showRings ? 'opacity-40' : '']"
-      :style="{ height: height + 'px' }"
+      :style="{ touchAction: expanded ? 'none' : 'pan-y' }"
       role="img"
       :aria-label="ariaLabel"
       :aria-busy="loading"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
-      @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
+      @pointerup="onPointerUp($event)"
+      @pointercancel="onPointerUp($event)"
       @pointerleave="onPointerLeave"
-      @wheel.prevent="onWheel"
+      @wheel="onWheel"
       @click="onClick"
     />
 
@@ -43,44 +43,28 @@
       </div>
     </div>
 
-    <div class="absolute top-3 right-3 flex flex-col gap-2 z-10">
+    <div class="absolute top-3 right-3 flex flex-col gap-1.5 z-10">
+      <button type="button" class="ctrl-btn" :title="expanded ? 'Close full view' : 'Open full view'" :aria-pressed="expanded" @click="emit('update:expanded', !expanded)">
+        {{ expanded ? '✕' : '⛶' }}
+      </button>
       <button type="button" class="ctrl-btn" title="Zoom in" @click="zoomTo(1.25)">+</button>
       <button type="button" class="ctrl-btn" title="Zoom out" @click="zoomTo(0.8)">−</button>
-      <button type="button" class="ctrl-btn" title="Fit graph" @click="fitView">⊡</button>
-      <button type="button" class="ctrl-btn" title="Reset view" @click="resetView">⟲</button>
+      <button type="button" class="ctrl-btn" title="Fit whole orbit" @click="fitView">⊡</button>
       <button
         type="button"
         class="ctrl-btn text-xs"
         :class="{ 'ring-2 ring-indigo-400': animate }"
-        :title="animate ? 'Turn off physics motion' : 'Turn on physics motion'"
+        :title="animate ? 'Stop the orbit turning' : 'Let the orbit turn'"
         :aria-pressed="animate"
         @click="toggleAnimate"
       >{{ animate ? '❚❚' : '▶' }}</button>
     </div>
 
-    <div class="absolute bottom-3 left-3 text-xs text-slate-400 space-y-1 z-10 pointer-events-none select-none max-w-[12rem] sm:max-w-none">
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-3 rounded-full bg-indigo-500 inline-block" /> Center
-      </div>
-      <div class="flex items-center gap-2">
-        <span class="w-3 h-3 rounded-full bg-amber-500 inline-block" /> Title
-      </div>
-      <div class="hidden sm:flex items-center gap-2">
-        <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block" /> Co-star
-      </div>
-      <div class="hidden sm:flex items-center gap-2">
-        <span class="w-3 h-3 rounded-full bg-rose-400 inline-block" /> Repeat collab
-      </div>
-      <p class="text-slate-600 pt-1">Scroll · drag · click a node</p>
-    </div>
-
-    <div
-      v-if="!loading && !error && statsReady"
-      class="absolute top-3 left-3 text-xs text-slate-400 bg-slate-900/85 rounded-lg px-2.5 py-1.5 z-10 pointer-events-none ring-1 ring-slate-700/60"
-    >
-      {{ nodeCount }} nodes · {{ linkCount }} edges
-      <span v-if="truncated" class="text-amber-500"> · truncated</span>
-      <span v-if="cacheLabel" class="text-slate-600"> · {{ cacheLabel }}</span>
+    <div class="absolute bottom-3 left-3 z-[5] hidden sm:flex items-center gap-3 text-[11px] text-slate-400 pointer-events-none select-none">
+      <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500" /> Title</span>
+      <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-rose-400" /> Worked together 2+ times</span>
+      <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500" /> Co-star</span>
+      <span class="hidden lg:inline text-slate-500">{{ expanded ? 'Scroll to zoom' : 'Ctrl or ⌘ + scroll to zoom' }} · drag to move</span>
     </div>
   </div>
 </template>
@@ -97,8 +81,13 @@ import {
   buildAdjacency,
   fitCameraToNodes,
   neighborhoodOf,
+  orbitNodeRadius,
+  orbitRings,
+  orbitStretch,
   seedOrbitLayout,
   stepOrbitPhysics,
+  stepStretchedOrbit,
+  stretchOrbit,
   tmdbImageUrl,
 } from '~/utils/orbitSim'
 import {
@@ -113,6 +102,7 @@ import {
   stepNodePosition,
 } from '~/utils/orbitMotion'
 import type { OrbitCamera } from '~/utils/orbitMotion'
+import type { OrbitRings, OrbitStretch } from '~/utils/orbitSim'
 import type { OrbitSimLink, OrbitSimNode } from '~/utils/orbitSimTypes'
 import type { GraphPayload, OrbitGraphQuery } from '~/utils/orbitTypes'
 import { orbitQueryToApiParams } from '~/utils/orbitQuery'
@@ -120,7 +110,8 @@ import { orbitQueryToApiParams } from '~/utils/orbitQuery'
 const props = withDefaults(defineProps<{
   personId: number | string
   personName?: string
-  height?: number
+  /** Shown over the whole window: scrolling zooms, since there is no page to scroll. */
+  expanded?: boolean
   maxProjects?: number
   topCastPerProject?: number
   media?: 'all' | 'movie' | 'tv'
@@ -135,7 +126,7 @@ const props = withDefaults(defineProps<{
   animate?: boolean
 }>(), {
   personName: '',
-  height: 620,
+  expanded: false,
   maxProjects: 24,
   topCastPerProject: 8,
   media: 'all',
@@ -152,6 +143,7 @@ const emit = defineEmits<{
   'insights': [insights: GraphPayload['insights'] | null]
   'loading': [value: boolean]
   'update:animate': [value: boolean]
+  'update:expanded': [value: boolean]
 }>()
 
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -164,11 +156,7 @@ const showRings = ref(true)
 const statusText = computed(() =>
   props.personName ? `Mapping ${props.personName}'s orbit…` : 'Mapping orbit…',
 )
-const statsReady = ref(false)
 const nodeCount = ref(0)
-const linkCount = ref(0)
-const truncated = ref(false)
-const cacheLabel = ref('')
 const selectedIdLocal = ref<string | null>(null)
 const hoverId = ref<string | null>(null)
 const cursorClass = ref('cursor-grab')
@@ -194,6 +182,10 @@ interface SimState {
   pan: { x: number, y: number, cx: number, cy: number } | null
   /** Drawn positions are still catching up with the layout; physics waits for them. */
   travelling: boolean
+  rings: OrbitRings
+  stretch: OrbitStretch
+  /** Visibility of the guide ellipses. */
+  guides: number
   dpr: number
   w: number
   h: number
@@ -203,9 +195,14 @@ interface SimState {
 
 const CAMERA_TRAVEL = 5
 const CAMERA_FOLLOW = 16
+/** Radians per second when the orbit is set turning: one lap in about three minutes. */
+const TURN_SPEED = 0.035
 const DEFAULT_CAMERA: OrbitCamera = { x: 0, y: 0, k: 0.55 }
 
 let sim: SimState | null = null
+let lastGraph: GraphPayload | null = null
+/** Where the user was looking before a selection moved the camera. */
+let cameraBeforeFocus: OrbitCamera | null = null
 let images = new Map<string, HTMLImageElement | 'loading' | 'error'>()
 let raf = 0
 let lastFrame = 0
@@ -236,6 +233,9 @@ watch(
 )
 
 watch([effectiveSelected, hoverId], wake)
+watch([effectiveSelected, loading], ([id]) => {
+  if (!loading.value) frameSelection(id)
+})
 watch(loading, value => emit('loading', value), { immediate: true })
 
 let resizeObserver: ResizeObserver | null = null
@@ -248,6 +248,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   loadToken++
+  clearTimeout(relayoutTimer)
   resizeObserver?.disconnect()
   cancelAnimationFrame(raf)
   sim = null
@@ -261,8 +262,6 @@ async function loadGraph(personChanged = false) {
   showRings.value = personChanged || !sim || unfinished
   loading.value = true
   error.value = null
-  statsReady.value = false
-  cacheLabel.value = ''
   try {
     const query: OrbitGraphQuery = {
       maxProjects: props.maxProjects,
@@ -277,12 +276,6 @@ async function loadGraph(personChanged = false) {
       timeout: 90_000,
     })
     if (token !== loadToken) return
-    truncated.value = !!graph.truncated
-    cacheLabel.value = graph.meta?.cache === 'HIT'
-      ? 'cached'
-      : graph.meta?.buildMs
-        ? `${graph.meta.buildMs}ms`
-        : ''
     emit('insights', graph.insights || null)
     emit('built', graph)
     showGraph(graph)
@@ -333,6 +326,7 @@ function travelTo(id: string) {
   }
 
   // Make the chosen person the origin of the world, and offset the camera so nothing jumps.
+  cameraBeforeFocus = null
   const { x, y } = next.view
   for (const n of [...sim.nodes, ...sim.oldNodes]) {
     n.x -= x
@@ -346,15 +340,15 @@ function travelTo(id: string) {
   sim.cameraStiffness = CAMERA_TRAVEL
 
   const keep = neighborhoodOf(sim.adj, id)
-  spreadAround(sim.nodes.filter(n => n.type === 'project' && keep.has(n.id)), 150)
+  spreadAround(sim.nodes.filter(n => n.type === 'project' && keep.has(n.id)), 170)
   for (const n of sim.nodes) {
     if (n === next) continue
     if (n.type === 'actor') {
       n.type = 'costar'
-      n.r = 14
+      n.r = orbitNodeRadius('costar')
       const distance = Math.hypot(n.x, n.y) || 1
-      n.x *= 260 / distance
-      n.y *= 260 / distance
+      n.x *= 290 / distance
+      n.y *= 290 / distance
       n.fx = undefined
       n.fy = undefined
     }
@@ -364,7 +358,7 @@ function travelTo(id: string) {
       n.y *= 1.15
     }
   }
-  Object.assign(next, { type: 'actor', r: 30, x: 0, y: 0, fx: 0, fy: 0 })
+  Object.assign(next, { type: 'actor', r: orbitNodeRadius('actor'), x: 0, y: 0, fx: 0, fy: 0 })
   sim.travelling = true
   wake()
 }
@@ -380,7 +374,14 @@ function showGraph(graph: GraphPayload) {
     return
   }
 
-  const nodes = (graph.nodes || []).map(n => ({ ...n, x: 0, y: 0, vx: 0, vy: 0 })) as unknown as OrbitSimNode[]
+  const nodes = (graph.nodes || []).map(n => ({
+    ...n,
+    r: orbitNodeRadius(n.type, n.r),
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+  })) as unknown as OrbitSimNode[]
   const nodeMap = new Map(nodes.map(n => [n.id, n]))
   const links: OrbitSimLink[] = []
   for (const l of graph.links || []) {
@@ -391,14 +392,17 @@ function showGraph(graph: GraphPayload) {
     }
   }
 
-  seedOrbitLayout(nodes, links)
-  // Pre-settle a few steps so the layout is less chaotic
+  const rings = orbitRings(nodes)
+  const box = el.getBoundingClientRect()
+  const stretch = orbitStretch(box.width, box.height)
+  seedOrbitLayout(nodes, links, rings)
   let alpha = 1
-  for (let i = 0; i < 40; i++) alpha = stepOrbitPhysics(nodes, links, alpha)
+  for (let i = 0; i < 180; i++) alpha = stepOrbitPhysics(nodes, links, alpha, rings)
 
   const onScreen = new Map<string, OrbitSimNode>()
   for (const n of [...(sim?.oldNodes ?? []), ...(sim?.nodes ?? [])]) onScreen.set(n.id, n)
-  alignLayout(nodes, onScreen)
+  alignLayout(nodes, onScreen, stretch)
+  stretchOrbit(nodes, stretch)
   assignViews(nodes, links, onScreen)
 
   const oldNodes = [...onScreen.values()].filter(n => !nodeMap.has(n.id) && n.view.alpha > 0)
@@ -412,6 +416,8 @@ function showGraph(graph: GraphPayload) {
   for (const n of nodes) preloadImage(n.image)
 
   const isFirst = !sim
+  lastGraph = graph
+  cameraBeforeFocus = null
   sim = {
     nodes,
     links,
@@ -425,6 +431,9 @@ function showGraph(graph: GraphPayload) {
     drag: null,
     pan: null,
     travelling: true,
+    rings,
+    stretch,
+    guides: sim?.guides ?? 0,
     dpr: 1,
     w: 0,
     h: 0,
@@ -433,8 +442,6 @@ function showGraph(graph: GraphPayload) {
   }
   hoverId.value = null
   nodeCount.value = nodes.length
-  linkCount.value = links.length
-  statsReady.value = true
   loading.value = false
   recentering.value = false
   resizeCanvas()
@@ -447,8 +454,10 @@ function showGraph(graph: GraphPayload) {
 function resizeCanvas() {
   const el = canvas.value
   if (!el || !sim) return
-  sim.w = el.getBoundingClientRect().width
-  sim.h = props.height
+  const before = sim.w / (sim.h || 1)
+  const rect = el.getBoundingClientRect()
+  sim.w = rect.width
+  sim.h = rect.height
   sim.dpr = Math.min(window.devicePixelRatio || 1, 2)
   const width = Math.floor(sim.w * sim.dpr)
   const height = Math.floor(sim.h * sim.dpr)
@@ -456,9 +465,22 @@ function resizeCanvas() {
     el.width = width
     el.height = height
   }
+  // A new shape (full view, rotated phone) deserves a layout that fills it.
+  if (before && Math.abs(sim.w / sim.h / before - 1) > 0.02) scheduleRelayout()
   // Resizing clears the canvas, so repaint now instead of flashing an empty frame.
   draw(sim)
   wake()
+}
+
+let relayoutTimer: ReturnType<typeof setTimeout> | undefined
+
+function scheduleRelayout() {
+  clearTimeout(relayoutTimer)
+  relayoutTimer = setTimeout(() => {
+    if (!lastGraph || loading.value) return
+    showGraph(lastGraph)
+    frameSelection(effectiveSelected.value)
+  }, 80)
 }
 
 function toggleAnimate() {
@@ -492,7 +514,14 @@ function frame(now: number) {
   // Motion is opt-in: only step physics when animate is on and a11y allows it.
   const physics = props.animate && !sim.reducedMotion
   if (physics && !sim.travelling && !loading.value) {
-    sim.alpha = stepOrbitPhysics(sim.nodes, sim.links, sim.alpha)
+    sim.alpha = stepStretchedOrbit(
+      sim.nodes,
+      sim.links,
+      sim.alpha,
+      sim.rings,
+      sim.stretch,
+      TURN_SPEED * dt,
+    )
     for (const n of sim.nodes) snapNode(n)
   }
   const moving = stepMotion(sim, dt)
@@ -523,8 +552,15 @@ function stepMotion(state: SimState, dt: number): boolean {
   const focusId = loading.value ? null : effectiveSelected.value || hoverId.value
   const near = neighborhoodOf(state.adj, focusId)
   const isNear = (n: OrbitSimNode) => !focusId || near.has(n.id)
+  const named = pickLabels(state, focusId ? near : null)
+  const guides = loading.value ? 0 : focusId ? 0.35 : 1
+  if (state.guides !== guides) {
+    state.guides += (guides - state.guides) * Math.min(1, dt * 6)
+    if (Math.abs(guides - state.guides) < 0.01) state.guides = guides
+    moving = true
+  }
   for (const n of [...state.nodes, ...state.oldNodes]) {
-    const target = { focus: isNear(n) ? 1 : 0, photo: loadedImage(n) ? 1 : 0 }
+    const target = { focus: isNear(n) ? 1 : 0, photo: loadedImage(n) ? 1 : 0, label: named.has(n.id) ? 1 : 0 }
     moving = stepNodeFade(n, target, dt) || moving
   }
   for (const l of state.links) {
@@ -566,6 +602,60 @@ function drawImageCover(
   ctx.drawImage(img, dx, dy, dw, dh)
 }
 
+const LABEL_FONT = '600 11.5px Nunito, system-ui, sans-serif'
+const labelWidths = new Map<string, number>()
+
+function labelText(n: OrbitSimNode) {
+  return n.label.length > 26 ? n.label.slice(0, 24) + '…' : n.label
+}
+
+function labelWidth(text: string) {
+  let width = labelWidths.get(text)
+  if (width === undefined) {
+    const ctx = canvas.value?.getContext('2d')
+    if (!ctx) return 0
+    ctx.font = LABEL_FONT
+    width = ctx.measureText(text).width
+    labelWidths.set(text, width)
+  }
+  return width
+}
+
+/**
+ * Choose which names fit on screen without covering each other. The important ones go first:
+ * the node in hand, the center, whatever is highlighted, then bigger titles. People get names
+ * once there is room for them, by zooming in or highlighting their title.
+ */
+function pickLabels(state: SimState, near: Set<string> | null): Set<string> {
+  const { k } = state.camera
+  const rank = (n: OrbitSimNode) => {
+    if (n.id === hoverId.value || n.id === effectiveSelected.value) return 4000
+    if (n.type === 'actor') return 3000
+    if (near) return near.has(n.id) ? 2000 + (n.r || 0) : -1
+    if (n.type === 'project') return 1000 + (n.r || 0)
+    if (n.type === 'repeat') return k > 0.85 ? 500 + (n.r || 0) : -1
+    return k > 1.2 ? 100 : -1
+  }
+  const picked = new Set<string>()
+  const taken: Array<[left: number, top: number, right: number, bottom: number]> = []
+  const ranked = state.nodes
+    .map(n => ({ n, rank: n.hidden ? -1 : rank(n) }))
+    .filter(entry => entry.rank >= 0)
+    // Small bonus for names already showing, so two neighbors don't take turns.
+    .map(({ n, rank }) => ({ n, rank: rank + (n.view.label > 0.5 ? 3 : 0) }))
+    .sort((a, b) => b.rank - a.rank)
+  for (const { n } of ranked) {
+    const half = labelWidth(labelText(n)) / 2 + 4
+    const x = n.view.x * k
+    const top = (n.view.y + n.view.r) * k + 3
+    const box = [x - half, top, x + half, top + 15] as [number, number, number, number]
+    if (taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue
+    taken.push(box)
+    picked.add(n.id)
+  }
+  return picked
+}
+
 const NODE_COLORS: Record<string, string> = {
   actor: '#6366f1',
   project: '#f59e0b',
@@ -594,10 +684,21 @@ function draw(state: SimState) {
   ctx.save()
   ctx.translate(w / 2 + camera.x, h / 2 + camera.y)
   ctx.scale(camera.k, camera.k)
+  if (state.guides > 0) {
+    ctx.strokeStyle = `rgba(129,140,248,${0.13 * state.guides})`
+    ctx.lineWidth = 1 / camera.k
+    for (const r of Object.values(state.rings)) {
+      ctx.beginPath()
+      ctx.ellipse(0, 0, r * state.stretch.x, r * state.stretch.y, 0, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+  }
   for (const l of state.oldLinks) drawLink(ctx, l)
   for (const l of state.links) drawLink(ctx, l)
   for (const n of state.oldNodes) drawNode(ctx, n, camera.k)
   for (const n of state.nodes) drawNode(ctx, n, camera.k)
+  // Names go on top, so no disc covers one
+  for (const n of state.nodes) drawLabel(ctx, n, camera.k)
   ctx.restore()
   ctx.globalAlpha = 1
 }
@@ -613,13 +714,13 @@ function drawLink(ctx: CanvasRenderingContext2D, l: OrbitSimLink) {
   ctx.moveTo(a.x, a.y)
   ctx.lineTo(b.x, b.y)
   if (l.kind === 'acted-in') {
-    ctx.strokeStyle = `rgba(129,140,248,${mix(0.08, 0.55, l.focus)})`
+    ctx.strokeStyle = `rgba(129,140,248,${mix(0.05, 0.4, l.focus)})`
     ctx.lineWidth = 1.6
   }
   else {
-    const alpha = mix(0.04, 0.18 + weight * 0.06, l.focus)
+    const alpha = mix(0.02, 0.12 + weight * 0.04, l.focus)
     ctx.strokeStyle = l.source.type === 'repeat' || l.target.type === 'repeat'
-      ? `rgba(251,113,133,${alpha + 0.1})`
+      ? `rgba(251,113,133,${alpha + 0.05})`
       : `rgba(148,163,184,${alpha})`
     ctx.lineWidth = 0.9 + weight * 0.15
   }
@@ -668,22 +769,26 @@ function drawNode(ctx: CanvasRenderingContext2D, n: OrbitSimNode, zoom: number) 
     ctx.lineWidth = (active && waitingForPhoto ? 3 : 2) / zoom
     ctx.stroke()
   }
+}
 
-  if ((n.type === 'actor' || n.type === 'project' || active) && zoom > 0.32 && focus > 0) {
-    // Entering nodes get their label once they are nearly full size, so names don't pile up mid-flight.
-    const grown = Math.min(1, Math.max(0, (r / (n.r || 8) - 0.7) / 0.3))
-    ctx.globalAlpha = n.view.alpha * focus * grown
-    ctx.fillStyle = '#e2e8f0'
-    ctx.font = `${11 / zoom}px system-ui,sans-serif`
-    ctx.textAlign = 'center'
-    const label = n.label.length > 28 ? n.label.slice(0, 26) + '…' : n.label
-    ctx.fillText(label, x, y + r + 12 / zoom)
-    if (n.type === 'repeat' && n.collabCount) {
-      ctx.fillStyle = '#fda4af'
-      ctx.font = `${10 / zoom}px system-ui,sans-serif`
-      ctx.fillText(`×${n.collabCount}`, x, y + r + 24 / zoom)
-    }
-  }
+function drawLabel(ctx: CanvasRenderingContext2D, n: OrbitSimNode, zoom: number) {
+  const { x, y, r, alpha, label } = n.view
+  // Entering nodes get their name once they are nearly full size, so names don't pile up mid-flight.
+  const grown = Math.min(1, Math.max(0, (r / (n.r || 8) - 0.7) / 0.3))
+  ctx.globalAlpha = alpha * label * grown
+  if (ctx.globalAlpha <= 0) return
+  ctx.save()
+  ctx.translate(x, y + r)
+  ctx.scale(1 / zoom, 1 / zoom)
+  ctx.font = LABEL_FONT
+  ctx.textAlign = 'center'
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 3
+  ctx.strokeStyle = 'rgba(2,6,23,0.85)'
+  ctx.fillStyle = n.type === 'actor' ? '#fff' : n.type === 'repeat' ? '#fecdd3' : '#e2e8f0'
+  ctx.strokeText(labelText(n), 0, 14)
+  ctx.fillText(labelText(n), 0, 14)
+  ctx.restore()
 }
 
 function screenToWorld(clientX: number, clientY: number) {
@@ -715,8 +820,25 @@ function hitTest(wx: number, wy: number) {
 const DRAG_THRESHOLD = 4
 let pressStart = { x: 0, y: 0 }
 
+/** Fingers on the canvas in full view, for pinch zoom. */
+const touches = new Map<number, { x: number, y: number }>()
+
+function pinchState() {
+  const [a, b] = [...touches.values()]
+  if (!a || !b) return null
+  return { distance: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+}
+
 function onPointerDown(e: PointerEvent) {
   if (!sim) return
+  if (e.pointerType === 'touch' && props.expanded) {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (touches.size > 1) {
+      onPointerUp(e, false)
+      didDrag.value = true
+      return
+    }
+  }
   didDrag.value = false
   pressStart = { x: e.clientX, y: e.clientY }
   const world = screenToWorld(e.clientX, e.clientY)
@@ -735,6 +857,16 @@ function onPointerDown(e: PointerEvent) {
 
 function onPointerMove(e: PointerEvent) {
   if (!sim) return
+  const pinch = touches.has(e.pointerId) ? pinchState() : null
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+  const next = pinch && pinchState()
+  if (pinch && next) {
+    const at = fromCenter(next.x, next.y)
+    zoomTo(next.distance / Math.max(pinch.distance, 1), at.x, at.y)
+    sim.cameraTarget.x += next.x - pinch.x
+    sim.cameraTarget.y += next.y - pinch.y
+    return
+  }
   if (sim.drag || sim.pan) {
     if (Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > DRAG_THRESHOLD) didDrag.value = true
     if (!didDrag.value) return
@@ -766,7 +898,8 @@ function onPointerMove(e: PointerEvent) {
   cursorClass.value = hit ? 'cursor-pointer' : 'cursor-grab'
 }
 
-function onPointerUp(e: PointerEvent) {
+function onPointerUp(e: PointerEvent, lifted = true) {
+  if (lifted) touches.delete(e.pointerId)
   if (!sim) return
   if (sim.drag) {
     const n = sim.nodeMap.get(sim.drag.id)
@@ -809,38 +942,56 @@ function zoomTo(factor: number, px = 0, py = 0) {
   wake()
 }
 
-function onWheel(e: WheelEvent) {
-  if (!sim || !canvas.value) return
-  const rect = canvas.value.getBoundingClientRect()
-  zoomTo(
-    e.deltaY > 0 ? 0.9 : 1.1,
-    e.clientX - rect.left - sim.w / 2,
-    e.clientY - rect.top - sim.h / 2,
-  )
+/** Viewport point relative to the middle of the canvas. */
+function fromCenter(clientX: number, clientY: number) {
+  const rect = canvas.value?.getBoundingClientRect()
+  if (!rect) return { x: 0, y: 0 }
+  return { x: clientX - rect.left - rect.width / 2, y: clientY - rect.top - rect.height / 2 }
 }
 
-function resetView() {
+function onWheel(e: WheelEvent) {
+  // The canvas fills most of the page, so plain scrolling has to keep scrolling the page.
+  // Trackpad pinches arrive as ctrl + wheel.
+  if (!sim || !(props.expanded || e.ctrlKey || e.metaKey)) return
+  e.preventDefault()
+  const at = fromCenter(e.clientX, e.clientY)
+  const pixels = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY
+  const speed = e.ctrlKey && Math.abs(pixels) < 40 ? 0.01 : 0.0012
+  zoomTo(Math.exp(-Math.max(-120, Math.min(120, pixels)) * speed), at.x, at.y)
+}
+
+/** Frame a selected node with its connections beside the detail card, or return from it. */
+function frameSelection(id: string | null) {
   if (!sim) return
-  sim.cameraTarget = { ...DEFAULT_CAMERA }
-  sim.cameraStiffness = CAMERA_FOLLOW / 2
-  sim.alpha = 1
+  const node = id ? sim.nodeMap.get(id) : null
+  if (!node) {
+    if (!cameraBeforeFocus) return
+    sim.cameraTarget = cameraBeforeFocus
+    cameraBeforeFocus = null
+  }
+  else {
+    cameraBeforeFocus ??= { ...sim.cameraTarget }
+    const near = neighborhoodOf(sim.adj, node.id)
+    sim.cameraTarget = fitCameraToNodes(sim.nodes.filter(n => near.has(n.id)), sim.w, sim.h, {
+      padding: 56,
+      maxZoom: Math.max(1.15, cameraBeforeFocus.k),
+      ...(sim.w >= 640 ? { right: 340 } : { bottom: 190 }),
+    })
+  }
+  sim.cameraStiffness = CAMERA_TRAVEL
   wake()
 }
 
 function fitView() {
   if (!sim) return
-  sim.cameraTarget = fitCameraToNodes(sim.nodes, sim.w || 800, sim.h || props.height)
+  cameraBeforeFocus = null
+  sim.cameraTarget = fitCameraToNodes(sim.nodes, sim.w, sim.h)
   sim.cameraStiffness = CAMERA_FOLLOW / 2
   wake()
 }
-
-defineExpose({ loadGraph, fitView, resetView })
 </script>
 
 <style scoped>
-.ctrl-btn {
-  @apply w-8 h-8 rounded-md bg-slate-900/90 border border-slate-600 text-slate-200 hover:bg-slate-800;
-}
 .orbit-fade-enter-active { transition: opacity 0.4s ease 0.15s; }
 .orbit-fade-leave-active { transition: opacity 0.45s ease; }
 .orbit-fade-enter-from,

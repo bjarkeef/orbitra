@@ -7,6 +7,7 @@
  * transition just changes the targets, with no jump and no phase timers to coordinate.
  */
 
+import type { OrbitStretch } from './orbitSim'
 import type { OrbitSimLink, OrbitSimNode, OrbitView } from './orbitSimTypes'
 
 export interface OrbitCamera { x: number, y: number, k: number }
@@ -38,7 +39,7 @@ function ease(value: number, target: number, dt: number): number {
 }
 
 export function createView(x: number, y: number, delay = 0): OrbitView {
-  return { x, y, r: 0, alpha: 0, focus: 1, photo: 0, vx: 0, vy: 0, vr: 0, delay }
+  return { x, y, r: 0, alpha: 0, focus: 1, photo: 0, label: 0, vx: 0, vy: 0, vr: 0, delay }
 }
 
 export function createCamera(camera: OrbitCamera): MovingCamera {
@@ -88,7 +89,7 @@ export function snapNode(node: OrbitSimNode): void {
 /** Step a node's opacities; returns true while any of them is still changing. */
 export function stepNodeFade(
   node: OrbitSimNode,
-  target: { focus: number, photo: number },
+  target: { focus: number, photo: number, label: number },
   dt: number,
 ): boolean {
   const view = node.view
@@ -97,7 +98,8 @@ export function stepNodeFade(
   view.alpha = ease(view.alpha, alpha, dt)
   view.focus = ease(view.focus, target.focus, dt)
   view.photo = ease(view.photo, target.photo, dt)
-  return view.alpha !== alpha || view.focus !== target.focus || view.photo !== target.photo
+  view.label = ease(view.label, target.label, dt)
+  return view.label !== target.label || view.alpha !== alpha || view.focus !== target.focus || view.photo !== target.photo
 }
 
 export function stepLinkFade(link: OrbitSimLink, focus: number, dt: number): boolean {
@@ -107,16 +109,19 @@ export function stepLinkFade(link: OrbitSimLink, focus: number, dt: number): boo
 
 /**
  * Turn a fresh layout around its center so nodes that are already on screen travel as
- * little as possible (least-squares rotation between the two sets of points).
+ * little as possible (least-squares rotation between the two sets of points). The layout is
+ * round; `stretch` says how the picture on screen is stretched.
  */
-export function alignLayout(nodes: OrbitSimNode[], onScreen: Map<string, OrbitSimNode>): void {
+export function alignLayout(nodes: OrbitSimNode[], onScreen: Map<string, OrbitSimNode>, stretch: OrbitStretch): void {
   let dot = 0
   let cross = 0
   for (const n of nodes) {
     const view = onScreen.get(n.id)?.view
     if (!view) continue
-    dot += n.x * view.x + n.y * view.y
-    cross += n.x * view.y - n.y * view.x
+    const x = view.x / stretch.x
+    const y = view.y / stretch.y
+    dot += n.x * x + n.y * y
+    cross += n.x * y - n.y * x
   }
   if (!dot && !cross) return
   const angle = Math.atan2(cross, dot)

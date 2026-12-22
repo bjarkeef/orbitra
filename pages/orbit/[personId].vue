@@ -1,22 +1,22 @@
 <template>
-  <div class="page-shell pb-16">
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <div class="page-shell !pt-4 pb-16">
+    <div class="mb-3 flex items-end justify-between gap-3">
       <div>
         <NuxtLink to="/orbit" class="text-xs font-semibold text-indigo-300 hover:text-indigo-200">
           ← All orbits
         </NuxtLink>
         <h1 class="mt-1 text-2xl sm:text-3xl font-black text-white">
           <Transition name="fade-swap" mode="out-in">
-            <span :key="personName" class="inline-block">{{ personName || 'Orbit' }}</span>
+            <span :key="personName" class="inline-block">{{ personName ? `${personName}'s orbit` : 'Orbit' }}</span>
           </Transition>
         </h1>
       </div>
       <NuxtLink
         v-if="personId"
         :to="'/actor/' + personId + '?view=orbit'"
-        class="btn-secondary text-sm"
+        class="orbit-tool shrink-0"
       >
-        Full person page
+        Person page
       </NuxtLink>
     </div>
 

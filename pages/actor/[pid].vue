@@ -103,7 +103,7 @@
         <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 -mt-4 relative z-10 space-y-8">
           <!-- Orbit first (signature feature) -->
           <section v-if="person" id="orbit" class="section-card">
-            <ActorOrbit :person-id="person.id" :person-name="person.name" />
+            <ActorOrbit :person-id="person.id" :person-name="person.name" show-title />
           </section>
 
           <!-- Bio + birthplace map + aka -->

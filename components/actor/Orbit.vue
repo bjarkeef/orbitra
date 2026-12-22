@@ -1,8 +1,8 @@
 <template>
   <ClientOnly>
-    <OrbitStage :person-id="personId" :person-name="personName" :sync-route="true" />
+    <OrbitStage :person-id="personId" :person-name="personName" :sync-route="true" :show-title="showTitle" />
     <template #fallback>
-      <SkeletonOrbitStage />
+      <SkeletonOrbitStage :show-title="showTitle" />
     </template>
   </ClientOnly>
 </template>
@@ -15,14 +15,16 @@
  */
 import SkeletonOrbitStage from '~/components/Skeleton/OrbitStage.vue'
 
-defineProps<{
+const props = defineProps<{
   personId: number | string
   personName?: string
+  showTitle?: boolean
 }>()
 
 const OrbitStage = defineAsyncComponent({
   loader: () => import('~/components/actor/OrbitStage.vue'),
-  loadingComponent: SkeletonOrbitStage,
+  // The loading component gets no props, so hand it the one that affects its height.
+  loadingComponent: () => h(SkeletonOrbitStage, { showTitle: props.showTitle }),
   delay: 0,
   suspensible: false,
 })

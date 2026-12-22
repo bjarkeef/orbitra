@@ -1,15 +1,24 @@
 <template>
-  <div
-    v-if="nodes.length || loading"
-    class="rounded-xl bg-slate-900/80 ring-1 ring-slate-700/70 p-3 sm:p-4 transition-opacity duration-300"
-    :class="nodes.length ? (loading ? 'opacity-50' : '') : 'sk-scope'"
-    :aria-busy="loading"
-  >
-    <div class="flex items-center justify-between gap-2 mb-2">
-      <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400">Orbit list</h3>
-      <p class="text-[10px] text-slate-600">Keyboard-friendly companion</p>
+  <div class="orbit-panel flex flex-col p-3" :aria-busy="loading" @keydown.esc.stop="$emit('close')">
+    <div class="mb-2 flex items-center gap-2">
+      <input
+        ref="searchEl"
+        v-model="filter"
+        type="search"
+        placeholder="Find a person or title"
+        aria-label="Find a person or title in this orbit"
+        class="input-field min-w-0 flex-1 !py-1.5 text-sm"
+      />
+      <button
+        type="button"
+        class="h-8 w-8 shrink-0 rounded-md text-slate-400 hover:bg-slate-800 hover:text-white"
+        aria-label="Close list"
+        @click="$emit('close')"
+      >
+        ✕
+      </button>
     </div>
-    <div v-if="!nodes.length" class="h-48 sm:h-64 overflow-hidden space-y-0.5">
+    <div v-if="!nodes.length" class="sk-scope space-y-0.5">
       <div v-for="n in 8" :key="n" class="flex h-8 items-center gap-2 px-2">
         <span class="sk h-2 w-2 !rounded-full" />
         <span class="sk h-3" :style="{ width: 45 + (n * 17) % 30 + '%' }" />
@@ -19,11 +28,10 @@
     <ul
       v-else
       :key="nodes[0]?.id"
-      ref="listEl"
-      class="reveal max-h-48 sm:max-h-64 overflow-y-auto space-y-0.5 list-none p-0 m-0"
+      class="scrollbar min-h-0 list-none space-y-0.5 overflow-y-auto p-0.5 m-0 transition-opacity"
+      :class="loading ? 'opacity-50' : ''"
       role="listbox"
       :aria-label="'Orbit nodes'"
-      @keydown="onKey"
     >
       <li
         v-for="n in sorted"
@@ -50,6 +58,7 @@
         </span>
       </li>
     </ul>
+    <p v-if="nodes.length && !sorted.length" class="px-2 py-3 text-sm text-slate-400">Nobody here by that name.</p>
   </div>
 </template>
 
@@ -64,11 +73,21 @@ const props = defineProps<{
 
 defineEmits<{
   select: [node: GraphNode]
+  close: []
 }>()
+
+const filter = ref('')
+const searchEl = ref<HTMLInputElement | null>(null)
+
+onMounted(() => {
+  // Skip on touch screens, where focus would pull up the keyboard over the list.
+  if (window.matchMedia('(hover: hover)').matches) searchEl.value?.focus({ preventScroll: true })
+})
 
 const sorted = computed(() => {
   const order: Record<string, number> = { actor: 0, project: 1, repeat: 2, costar: 3 }
-  return props.nodes.slice().sort((a, b) => {
+  const query = filter.value.trim().toLowerCase()
+  return props.nodes.filter(n => n.label.toLowerCase().includes(query)).sort((a, b) => {
     const d = (order[a.type] ?? 9) - (order[b.type] ?? 9)
     if (d) return d
     if ((b.collabCount || 0) !== (a.collabCount || 0)) {
@@ -90,12 +109,5 @@ function dotClass(type: string) {
   if (type === 'project') return 'bg-amber-500'
   if (type === 'repeat') return 'bg-rose-400'
   return 'bg-emerald-500'
-}
-
-function onKey(e: KeyboardEvent) {
-  // focus moves naturally via tabindex; Enter handled per-item
-  if (e.key === 'Escape') {
-    (e.target as HTMLElement)?.blur?.()
-  }
 }
 </script>

@@ -1,5 +1,6 @@
 <template>
-  <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+  <!-- On phones the controls join the row around them, to leave the height to the orbit -->
+  <div class="contents sm:flex sm:flex-wrap sm:items-center sm:gap-3">
     <div class="flex rounded-lg overflow-hidden border border-slate-600 text-xs sm:text-sm" role="group" aria-label="Media filter">
       <button
         v-for="m in mediaOpts"

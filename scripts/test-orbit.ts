@@ -8,6 +8,8 @@ import {
   fitCameraToNodes,
   neighborhoodOf,
   orbitGraphDefaults,
+  orbitRings,
+  orbitStretch,
   seedOrbitLayout,
   stepOrbitPhysics,
   tmdbImageUrl,
@@ -46,7 +48,8 @@ function makeNode(id: string, type: string): OrbitSimNode {
     { source: center, target: p2, kind: 'acted-in', focus: 1 },
     { source: p1, target: c1, kind: 'cast-in', focus: 1 },
   ]
-  seedOrbitLayout(nodes, links)
+  const rings = orbitRings(nodes)
+  seedOrbitLayout(nodes, links, rings)
   assert.equal(center.x, 0)
   assert.equal(center.y, 0)
   assert.ok(Math.hypot(p1.x, p1.y) > 100, 'project should be away from center')
@@ -54,15 +57,27 @@ function makeNode(id: string, type: string): OrbitSimNode {
 }
 
 {
-  const a = makeNode('a', 'project')
-  const b = makeNode('b', 'project')
-  a.x = 0
-  b.x = 50
-  const nodes = [a, b]
+  // A dense orbit settles without overlapping discs, with titles near their ring.
+  const center = makeNode('person-1', 'actor')
+  const titles = Array.from({ length: 24 }, (_, i) => makeNode(`movie-${i}`, 'project'))
+  const people = Array.from({ length: 90 }, (_, i) => makeNode(`person-${i + 2}`, i < 20 ? 'repeat' : 'costar'))
+  const nodes = [center, ...titles, ...people]
   const links: OrbitSimLink[] = []
-  const next = stepOrbitPhysics(nodes, links, 1)
-  assert.ok(next < 1)
-  assert.ok(a.x !== 0 || b.x !== 50 || a.vx !== 0, 'repulsion should apply')
+  people.forEach((person, i) => {
+    links.push({ source: titles[i % 24]!, target: person, kind: 'cast-in', focus: 1 })
+    if (i < 20) links.push({ source: titles[(i * 7 + 3) % 24]!, target: person, kind: 'cast-in', focus: 1 })
+  })
+  const rings = orbitRings(nodes)
+  seedOrbitLayout(nodes, links, rings)
+  let alpha = 1
+  for (let i = 0; i < 180; i++) alpha = stepOrbitPhysics(nodes, links, alpha, rings)
+  assert.ok(alpha < 1)
+  for (const a of nodes) {
+    for (const b of nodes) {
+      if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 20, `${a.id} overlaps ${b.id}`)
+    }
+  }
+  for (const t of titles) assert.ok(Math.abs(Math.hypot(t.x, t.y) - rings.project) < 60, `${t.id} left its ring`)
 }
 
 {
@@ -134,7 +149,7 @@ function makeNode(id: string, type: string): OrbitSimNode {
   onScreen.view = createView(0, 100)
   const next = makeNode('movie-1', 'project')
   next.x = 100
-  alignLayout([next], new Map([['movie-1', onScreen]]))
+  alignLayout([next], new Map([['movie-1', onScreen]]), { x: 1, y: 1 })
   assert.ok(Math.hypot(next.x, next.y - 100) < 1e-6)
 }
 
@@ -157,14 +172,8 @@ function makeNode(id: string, type: string): OrbitSimNode {
 }
 
 {
-  // Two nodes seeded almost on the same spot separate without being flung away.
-  const a = makeNode('a', 'project')
-  const b = makeNode('b', 'project')
-  b.x = 0.001
-  let alpha = 1
-  for (let i = 0; i < 40; i++) alpha = stepOrbitPhysics([a, b], [], alpha)
-  const gap = Math.hypot(a.x - b.x, a.y - b.y)
-  assert.ok(gap > 10 && gap < 400, `gap ${gap}`)
+  assert.deepEqual(orbitStretch(1200, 800), { x: 1.5, y: 1 })
+  assert.ok(orbitStretch(400, 560).y > 1)
 }
 
 console.log('orbit pure tests: OK')

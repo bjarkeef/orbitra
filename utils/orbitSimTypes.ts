@@ -11,6 +11,8 @@ export interface OrbitView {
   focus: number
   /** Cross-fade from placeholder disc to loaded photo. */
   photo: number
+  /** Name visibility; names that would overlap a more important one stay hidden. */
+  label: number
   vx: number
   vy: number
   vr: number

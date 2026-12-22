@@ -53,7 +53,7 @@
       <!-- Person: the orbit comes first -->
       <div v-if="variant === 'person'" class="space-y-8">
         <div class="section-card">
-          <SkeletonOrbitStage />
+          <SkeletonOrbitStage show-title />
         </div>
         <div class="grid gap-6 lg:grid-cols-3">
           <div class="lg:col-span-2 section-card">
