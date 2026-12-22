@@ -820,7 +820,7 @@ function hitTest(wx: number, wy: number) {
 const DRAG_THRESHOLD = 4
 let pressStart = { x: 0, y: 0 }
 
-/** Fingers on the canvas in full view, for pinch zoom. */
+/** Fingers on the canvas, for pinch zoom. */
 const touches = new Map<number, { x: number, y: number }>()
 
 function pinchState() {
@@ -831,7 +831,7 @@ function pinchState() {
 
 function onPointerDown(e: PointerEvent) {
   if (!sim) return
-  if (e.pointerType === 'touch' && props.expanded) {
+  if (e.pointerType === 'touch') {
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
     if (touches.size > 1) {
       onPointerUp(e, false)

@@ -309,7 +309,9 @@ export function careerHighlights(
   // One guest episode on a hugely popular show is not a career highlight.
   const isGuestSpot = (t: AggregatedPersonCredit) =>
     t.media_type === 'tv' && t.primaryKind === 'acting' && t.episodes > 0 && t.episodes < 3
-  const rated = titles.filter(t => t.year != null && t.vote_count > 0 && !isGuestSpot(t))
+  // TMDB lists "Thanks" in the end credits as a crew job.
+  const isThanksOnly = (t: AggregatedPersonCredit) => t.roles.every(r => /\bthanks\b/i.test(r.job || ''))
+  const rated = titles.filter(t => t.year != null && t.vote_count > 0 && !isGuestSpot(t) && !isThanksOnly(t))
   const picked = new Set(rated.slice().sort((a, b) => b.vote_count - a.vote_count).slice(0, best))
   for (const t of sortCredits(rated.filter(t => !picked.has(t)), 'newest').slice(0, recent)) picked.add(t)
   return [...picked]
