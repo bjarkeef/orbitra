@@ -114,11 +114,11 @@
               Clear
             </button>
           </div>
-          <div v-if="genresPending" class="flex flex-wrap gap-2">
+          <div v-if="genresPending" class="sk-scope flex flex-wrap gap-2">
             <div
               v-for="n in 8"
               :key="n"
-              class="h-8 w-20 rounded-full bg-slate-800/80 animate-pulse"
+              class="sk h-8 w-20 !rounded-full"
             />
           </div>
           <p v-else-if="genreError" class="text-sm text-slate-500">
@@ -180,11 +180,11 @@
             </div>
           </div>
 
-          <div v-if="providersPending" class="flex flex-wrap gap-1.5">
+          <div v-if="providersPending" class="sk-scope flex flex-wrap gap-1.5">
             <div
               v-for="n in 10"
               :key="n"
-              class="w-9 h-9 rounded-lg bg-slate-800/80 animate-pulse ring-1 ring-slate-700/40"
+              class="sk w-9 h-9"
             />
           </div>
           <p v-else-if="providerError" class="text-sm text-slate-500">
@@ -265,67 +265,71 @@
           </button>
         </div>
 
-        <div v-if="resultsPending && !items.length">
-          <SkeletonPosterGrid :count="12" />
-        </div>
-        <div
-          v-else-if="resultsError"
-          class="rounded-2xl border border-slate-800 bg-slate-900/50 px-6 py-10 text-center"
-        >
-          <p class="text-slate-300">{{ resultsError }}</p>
-          <button type="button" class="btn-primary mt-4 text-sm" @click="refreshResults()">
-            Try again
-          </button>
-        </div>
-        <template v-else-if="items.length">
-          <div :class="resultsPending ? 'opacity-60 pointer-events-none' : ''">
-            <SearchMovieGrid :movies="gridItems" />
-          </div>
-          <div v-if="page < totalPages" class="mt-8 flex justify-center">
-            <button
-              type="button"
-              class="btn-primary min-w-[10rem]"
-              :disabled="loadingMore"
-              @click="loadMore"
+        <div class="relative">
+          <Transition name="sk-swap">
+            <div v-if="resultsPending && !items.length">
+              <SkeletonPosterGrid :count="12" />
+            </div>
+            <div
+              v-else-if="resultsError"
+              class="rounded-2xl border border-slate-800 bg-slate-900/50 px-6 py-10 text-center"
             >
-              {{ loadingMore ? 'Loading…' : 'See more' }}
-            </button>
-          </div>
-        </template>
-        <div
-          v-else
-          class="rounded-2xl border border-slate-800/80 bg-slate-900/40 px-6 py-14 text-center"
-        >
-          <p class="text-lg text-slate-300 font-medium">No titles match these filters</p>
-          <p class="mt-2 text-sm text-slate-500 max-w-md mx-auto">
-            Try <strong class="text-slate-400">All</strong> genres/services, <strong class="text-slate-400">Any</strong> availability, or another region.
-          </p>
-          <div class="mt-5 flex flex-wrap justify-center gap-3">
-            <button
-              v-if="selectedGenreId"
-              type="button"
-              class="btn-secondary !bg-slate-800"
-              @click="clearGenre"
+              <p class="text-slate-300">{{ resultsError }}</p>
+              <button type="button" class="btn-primary mt-4 text-sm" @click="refreshResults()">
+                Try again
+              </button>
+            </div>
+            <div v-else-if="items.length">
+              <div :class="resultsPending ? 'opacity-60 pointer-events-none' : ''">
+                <SearchMovieGrid :movies="gridItems" />
+              </div>
+              <div v-if="page < totalPages" class="mt-8 flex justify-center">
+                <button
+                  type="button"
+                  class="btn-primary min-w-[10rem]"
+                  :disabled="loadingMore"
+                  @click="loadMore"
+                >
+                  {{ loadingMore ? 'Loading…' : 'See more' }}
+                </button>
+              </div>
+            </div>
+            <div
+              v-else
+              class="rounded-2xl border border-slate-800/80 bg-slate-900/40 px-6 py-14 text-center"
             >
-              All genres
-            </button>
-            <button
-              v-if="selectedProviderId"
-              type="button"
-              class="btn-secondary !bg-slate-800"
-              @click="clearProvider"
-            >
-              All services
-            </button>
-            <button
-              v-if="monetization !== ANY_MONETIZATION"
-              type="button"
-              class="btn-secondary !bg-slate-800"
-              @click="monetization = ANY_MONETIZATION"
-            >
-              Any availability
-            </button>
-          </div>
+              <p class="text-lg text-slate-300 font-medium">No titles match these filters</p>
+              <p class="mt-2 text-sm text-slate-500 max-w-md mx-auto">
+                Try <strong class="text-slate-400">All</strong> genres/services, <strong class="text-slate-400">Any</strong> availability, or another region.
+              </p>
+              <div class="mt-5 flex flex-wrap justify-center gap-3">
+                <button
+                  v-if="selectedGenreId"
+                  type="button"
+                  class="btn-secondary !bg-slate-800"
+                  @click="clearGenre"
+                >
+                  All genres
+                </button>
+                <button
+                  v-if="selectedProviderId"
+                  type="button"
+                  class="btn-secondary !bg-slate-800"
+                  @click="clearProvider"
+                >
+                  All services
+                </button>
+                <button
+                  v-if="monetization !== ANY_MONETIZATION"
+                  type="button"
+                  class="btn-secondary !bg-slate-800"
+                  @click="monetization = ANY_MONETIZATION"
+                >
+                  Any availability
+                </button>
+              </div>
+            </div>
+          </Transition>
         </div>
       </section>
     </div>

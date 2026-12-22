@@ -221,6 +221,28 @@
       transition-colors hover:bg-slate-800 hover:border-indigo-500/50;
   }
 
+  /* Orbit canvas: as much of the window as fits under the page header */
+  .orbit-canvas {
+    @apply relative overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-slate-700/60;
+    height: clamp(26rem, 100svh - 12rem, 38rem);
+  }
+
+  @media (min-width: 768px) {
+    .orbit-canvas {
+      height: clamp(34rem, 100svh - 14.5rem, 60rem);
+    }
+  }
+
+  .orbit-tool {
+    @apply inline-flex h-9 items-center gap-2 rounded-lg border border-slate-600 bg-slate-900/90
+      px-3 text-xs font-semibold text-slate-200 transition-colors hover:border-indigo-400 hover:bg-slate-800;
+  }
+
+  /* Panels floating over the orbit */
+  .orbit-panel {
+    @apply rounded-xl bg-slate-900/95 shadow-2xl shadow-black/50 ring-1 ring-slate-700 backdrop-blur;
+  }
+
   /* Actor orbit canvas chrome */
   .ctrl-btn {
     @apply flex h-9 w-9 items-center justify-center rounded-lg border border-slate-600
@@ -240,6 +262,37 @@
       text-amber-200 backdrop-blur-sm;
   }
 
+  /* ── Skeletons ─────────────────────────────────────────────────
+     .sk        one placeholder block
+     .sk-scope  wraps a group of them and fades it in after a beat, so fast loads never
+                flash a skeleton
+     The highlight is pinned to the viewport, not the block, so one band of light crosses
+     the whole page instead of every block blinking on its own. */
+  .sk {
+    @apply rounded-md bg-slate-700/60;
+    background-image: linear-gradient(100deg, transparent 30%, rgb(165 180 252 / 0.14) 50%, transparent 70%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    animation: sk-sweep 2s linear infinite;
+  }
+
+  .sk-scope {
+    /* `backwards`, not `both`: a finished animation that still fills would block the fade-out. */
+    animation: fade-in 0.3s ease 0.12s backwards;
+  }
+
+  /* Client-only content that takes the place of a skeleton */
+  .reveal {
+    animation: fade-in 0.35s ease both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sk {
+      background-image: none;
+      animation: none;
+    }
+  }
+
   /* Line clamps (Tailwind plugin-free) */
   .line-clamp-2 {
     display: -webkit-box;
@@ -254,6 +307,42 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes sk-sweep {
+  from { background-position: -100vw 0; }
+  to { background-position: 100vw 0; }
+}
+
+/* <Transition name="sk-swap">: the skeleton dissolves on top of the content that replaces it.
+   The parent must be position: relative. */
+.sk-swap-leave-active {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.sk-swap-enter-active {
+  transition: opacity 0.3s ease;
+}
+.sk-swap-enter-from,
+.sk-swap-leave-to {
+  opacity: 0;
+}
+
+/* <Transition name="fade-swap" mode="out-in">: one short text replacing another */
+.fade-swap-enter-active,
+.fade-swap-leave-active {
+  transition: opacity 0.18s ease;
+}
+.fade-swap-enter-from,
+.fade-swap-leave-to {
+  opacity: 0;
 }
 
 /* Fast page swap — keep perceived latency low; skeletons handle wait state */

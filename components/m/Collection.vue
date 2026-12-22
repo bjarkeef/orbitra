@@ -50,11 +50,11 @@
       </NuxtLink>
 
       <!-- Mini posters only — no ratings / long copy in the sidebar -->
-      <div v-if="collectionPending" class="px-3 py-3 flex gap-2">
+      <div v-if="collectionPending" class="sk-scope px-3 py-3 flex gap-2 overflow-hidden">
         <div
           v-for="n in 4"
           :key="n"
-          class="shrink-0 w-11 aspect-[2/3] rounded-md bg-slate-700/50 animate-pulse"
+          class="sk shrink-0 w-11 sm:w-12 aspect-[2/3]"
         />
       </div>
       <div

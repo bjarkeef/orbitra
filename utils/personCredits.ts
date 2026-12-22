@@ -40,6 +40,8 @@ export interface AggregatedPersonCredit {
   vote_average: number
   vote_count: number
   popularity: number
+  /** Most episodes credited on one line (TV only). */
+  episodes: number
   /** All distinct roles on this title (after dedupe). */
   roles: Array<{
     kind: PersonCreditRoleKind
@@ -65,8 +67,6 @@ export interface PersonCreditsBreakdown {
 export interface PersonCreditsBundle {
   /** One entry per title (movie/tv id), roles merged. */
   titles: AggregatedPersonCredit[]
-  /** Chronological (year asc, undated last). */
-  timeline: AggregatedPersonCredit[]
   breakdown: PersonCreditsBreakdown
   /** Highest vote_average with a minimum vote gate. */
   criticallyAcclaimed: AggregatedPersonCredit[]
@@ -198,6 +198,7 @@ export function aggregatePersonCredits(
           vote_average: Number(c.vote_average) || 0,
           vote_count: Number(c.vote_count) || 0,
           popularity: Number(c.popularity) || 0,
+          episodes: Number(c.episode_count) || 0,
           roles: [role],
           primaryKind: kind,
         })
@@ -211,6 +212,7 @@ export function aggregatePersonCredits(
       existing.vote_average = Math.max(existing.vote_average, Number(c.vote_average) || 0)
       existing.vote_count = Math.max(existing.vote_count, Number(c.vote_count) || 0)
       existing.popularity = Math.max(existing.popularity, Number(c.popularity) || 0)
+      existing.episodes = Math.max(existing.episodes, Number(c.episode_count) || 0)
       if (!existing.poster_path && c.poster_path) existing.poster_path = c.poster_path
       if (!existing.backdrop_path && c.backdrop_path) existing.backdrop_path = c.backdrop_path
       const d = dateOf(c)
@@ -251,13 +253,6 @@ export function aggregatePersonCredits(
     if (kinds.has('other_crew')) breakdown.other_crew += 1
   }
 
-  const timeline = titles.slice().sort((a, b) => {
-    const ya = a.year ?? 9999
-    const yb = b.year ?? 9999
-    if (ya !== yb) return ya - yb
-    return a.title.localeCompare(b.title)
-  })
-
   const criticallyAcclaimed = titles
     .filter(t => t.vote_count >= minVotes && t.vote_average > 0)
     .slice()
@@ -278,29 +273,73 @@ export function aggregatePersonCredits(
 
   return {
     titles,
-    timeline,
     breakdown,
     criticallyAcclaimed,
     commerciallySuccessful,
   }
 }
 
-/** Group timeline titles by year for UI. */
-export function groupCreditsByYear(
-  timeline: AggregatedPersonCredit[],
-): Array<{ year: number | null, items: AggregatedPersonCredit[] }> {
-  const order: Array<number | null> = []
-  const buckets = new Map<string, AggregatedPersonCredit[]>()
-  for (const t of timeline) {
-    const k = t.year == null ? 'unknown' : String(t.year)
-    if (!buckets.has(k)) {
-      buckets.set(k, [])
-      order.push(t.year)
-    }
-    buckets.get(k)!.push(t)
+export type TimelineOrder = 'newest' | 'oldest'
+
+export interface CreditDecade {
+  /** Decade start year, or null for titles without a date. */
+  decade: number | null
+  items: AggregatedPersonCredit[]
+}
+
+/**
+ * True when every role is a plain appearance as themselves (talk shows, award shows,
+ * archive footage). Hosts, presenters and narrators count as real work.
+ */
+export function isSelfAppearance(t: AggregatedPersonCredit): boolean {
+  return t.roles.every((r) => {
+    if (r.kind !== 'acting') return false
+    const character = r.character || ''
+    if (/archive (footage|sound)/i.test(character)) return true
+    return /^(self|himself|herself|themselves)\b/i.test(character)
+      && !/host|presenter|narrator/i.test(character)
+  })
+}
+
+/** A few best-known titles plus the latest rated ones, so the present is never missing. */
+export function careerHighlights(
+  titles: AggregatedPersonCredit[],
+  { best = 14, recent = 4 } = {},
+): AggregatedPersonCredit[] {
+  // One guest episode on a hugely popular show is not a career highlight.
+  const isGuestSpot = (t: AggregatedPersonCredit) =>
+    t.media_type === 'tv' && t.primaryKind === 'acting' && t.episodes > 0 && t.episodes < 3
+  // TMDB lists "Thanks" in the end credits as a crew job.
+  const isThanksOnly = (t: AggregatedPersonCredit) => t.roles.every(r => /\bthanks\b/i.test(r.job || ''))
+  const rated = titles.filter(t => t.year != null && t.vote_count > 0 && !isGuestSpot(t) && !isThanksOnly(t))
+  const picked = new Set(rated.slice().sort((a, b) => b.vote_count - a.vote_count).slice(0, best))
+  for (const t of sortCredits(rated.filter(t => !picked.has(t)), 'newest').slice(0, recent)) picked.add(t)
+  return [...picked]
+}
+
+/** Sort by release date. Undated titles are mostly upcoming, so they count as the newest. */
+function sortCredits(titles: AggregatedPersonCredit[], order: TimelineOrder): AggregatedPersonCredit[] {
+  const dir = order === 'newest' ? -1 : 1
+  const when = (t: AggregatedPersonCredit) => (t.year == null ? '9999' : t.date)
+  return titles.slice().sort((a, b) => {
+    const da = when(a)
+    const db = when(b)
+    if (da !== db) return da < db ? -dir : dir
+    return a.title.localeCompare(b.title)
+  })
+}
+
+/** Sorted titles grouped by decade for the career timeline. */
+export function groupCreditsByDecade(
+  titles: AggregatedPersonCredit[],
+  order: TimelineOrder,
+): CreditDecade[] {
+  const groups: CreditDecade[] = []
+  for (const t of sortCredits(titles, order)) {
+    const decade = t.year == null ? null : Math.floor(t.year / 10) * 10
+    const last = groups.at(-1)
+    if (last && last.decade === decade) last.items.push(t)
+    else groups.push({ decade, items: [t] })
   }
-  return order.map(year => ({
-    year,
-    items: buckets.get(year == null ? 'unknown' : String(year)) || [],
-  }))
+  return groups
 }

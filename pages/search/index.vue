@@ -135,59 +135,63 @@
           </div>
         </div>
 
-        <div v-if="loading">
-          <SkeletonPosterGrid :count="12" />
-          <p v-if="streamingOnly" class="text-center text-xs text-slate-500 mt-4">
-            Checking availability in {{ watchRegionLabel }}…
-          </p>
-        </div>
+        <div class="relative">
+          <Transition name="sk-swap">
+            <div v-if="loading">
+              <SkeletonPosterGrid :count="12" />
+              <p v-if="streamingOnly" class="text-center text-xs text-slate-500 mt-4">
+                Checking availability in {{ watchRegionLabel }}…
+              </p>
+            </div>
 
-        <div
-          v-else-if="error"
-          class="rounded-2xl border border-slate-800 bg-slate-900/50 px-6 py-10 text-center"
-        >
-          <p class="text-slate-300">{{ error }}</p>
-          <button type="button" class="btn-primary mt-4 text-sm" @click="search">
-            Try again
-          </button>
-        </div>
-
-        <template v-else-if="filteredResults.length">
-          <div class="poster-grid">
-            <HomePosterCard
-              v-for="item in filteredResults"
-              :key="(item.media_type || 'x') + '-' + item.id"
-              :item="item"
-            />
-          </div>
-          <div class="mt-10 flex justify-center">
-            <button
-              type="button"
-              class="btn-primary"
-              :disabled="loadingMore"
-              @click="getMore"
+            <div
+              v-else-if="error"
+              class="rounded-2xl border border-slate-800 bg-slate-900/50 px-6 py-10 text-center"
             >
-              {{ loadingMore ? 'Loading…' : 'Load more results' }}
-            </button>
-          </div>
-        </template>
+              <p class="text-slate-300">{{ error }}</p>
+              <button type="button" class="btn-primary mt-4 text-sm" @click="search">
+                Try again
+              </button>
+            </div>
 
-        <div
-          v-else
-          class="rounded-2xl border border-slate-800/80 bg-slate-900/40 px-6 py-12 text-center"
-        >
-          <p class="text-lg text-slate-300">No results for “{{ activeQuery }}”</p>
-          <p class="mt-2 text-sm text-slate-500 max-w-sm mx-auto">
-            <template v-if="streamingOnly">
-              Try turning off streaming only, or change country in Settings.
-            </template>
-            <template v-else-if="mediaFilter !== 'all'">
-              Try “All types”, or a different spelling.
-            </template>
-            <template v-else>
-              Check the spelling, or browse Discover instead.
-            </template>
-          </p>
+            <div v-else-if="filteredResults.length">
+              <div class="poster-grid">
+                <HomePosterCard
+                  v-for="item in filteredResults"
+                  :key="(item.media_type || 'x') + '-' + item.id"
+                  :item="item"
+                />
+              </div>
+              <div class="mt-10 flex justify-center">
+                <button
+                  type="button"
+                  class="btn-primary"
+                  :disabled="loadingMore"
+                  @click="getMore"
+                >
+                  {{ loadingMore ? 'Loading…' : 'Load more results' }}
+                </button>
+              </div>
+            </div>
+
+            <div
+              v-else
+              class="rounded-2xl border border-slate-800/80 bg-slate-900/40 px-6 py-12 text-center"
+            >
+              <p class="text-lg text-slate-300">No results for “{{ activeQuery }}”</p>
+              <p class="mt-2 text-sm text-slate-500 max-w-sm mx-auto">
+                <template v-if="streamingOnly">
+                  Try turning off streaming only, or change country in Settings.
+                </template>
+                <template v-else-if="mediaFilter !== 'all'">
+                  Try “All types”, or a different spelling.
+                </template>
+                <template v-else>
+                  Check the spelling, or browse Discover instead.
+                </template>
+              </p>
+            </div>
+          </Transition>
         </div>
       </template>
     </div>

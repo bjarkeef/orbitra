@@ -8,10 +8,13 @@ import {
   fitCameraToNodes,
   neighborhoodOf,
   orbitGraphDefaults,
+  orbitRings,
+  orbitStretch,
   seedOrbitLayout,
   stepOrbitPhysics,
   tmdbImageUrl,
 } from '../utils/orbitSim'
+import { alignLayout, assignViews, createView, springStep } from '../utils/orbitMotion'
 import type { OrbitSimLink, OrbitSimNode } from '../utils/orbitSimTypes'
 import {
   orbitQueryFromRouteQuery,
@@ -30,6 +33,7 @@ function makeNode(id: string, type: string): OrbitSimNode {
     vx: 0,
     vy: 0,
     r: 10,
+    view: createView(0, 0),
   }
 }
 
@@ -40,11 +44,12 @@ function makeNode(id: string, type: string): OrbitSimNode {
   const c1 = makeNode('person-2', 'costar')
   const nodes = [center, p1, p2, c1]
   const links: OrbitSimLink[] = [
-    { source: center, target: p1, kind: 'acted-in' },
-    { source: center, target: p2, kind: 'acted-in' },
-    { source: p1, target: c1, kind: 'cast-in' },
+    { source: center, target: p1, kind: 'acted-in', focus: 1 },
+    { source: center, target: p2, kind: 'acted-in', focus: 1 },
+    { source: p1, target: c1, kind: 'cast-in', focus: 1 },
   ]
-  seedOrbitLayout(nodes, links)
+  const rings = orbitRings(nodes)
+  seedOrbitLayout(nodes, links, rings)
   assert.equal(center.x, 0)
   assert.equal(center.y, 0)
   assert.ok(Math.hypot(p1.x, p1.y) > 100, 'project should be away from center')
@@ -52,15 +57,27 @@ function makeNode(id: string, type: string): OrbitSimNode {
 }
 
 {
-  const a = makeNode('a', 'project')
-  const b = makeNode('b', 'project')
-  a.x = 0
-  b.x = 50
-  const nodes = [a, b]
+  // A dense orbit settles without overlapping discs, with titles near their ring.
+  const center = makeNode('person-1', 'actor')
+  const titles = Array.from({ length: 24 }, (_, i) => makeNode(`movie-${i}`, 'project'))
+  const people = Array.from({ length: 90 }, (_, i) => makeNode(`person-${i + 2}`, i < 20 ? 'repeat' : 'costar'))
+  const nodes = [center, ...titles, ...people]
   const links: OrbitSimLink[] = []
-  const next = stepOrbitPhysics(nodes, links, 1)
-  assert.ok(next < 1)
-  assert.ok(a.x !== 0 || b.x !== 50 || a.vx !== 0, 'repulsion should apply')
+  people.forEach((person, i) => {
+    links.push({ source: titles[i % 24]!, target: person, kind: 'cast-in', focus: 1 })
+    if (i < 20) links.push({ source: titles[(i * 7 + 3) % 24]!, target: person, kind: 'cast-in', focus: 1 })
+  })
+  const rings = orbitRings(nodes)
+  seedOrbitLayout(nodes, links, rings)
+  let alpha = 1
+  for (let i = 0; i < 180; i++) alpha = stepOrbitPhysics(nodes, links, alpha, rings)
+  assert.ok(alpha < 1)
+  for (const a of nodes) {
+    for (const b of nodes) {
+      if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 20, `${a.id} overlaps ${b.id}`)
+    }
+  }
+  for (const t of titles) assert.ok(Math.abs(Math.hypot(t.x, t.y) - rings.project) < 60, `${t.id} left its ring`)
 }
 
 {
@@ -68,8 +85,8 @@ function makeNode(id: string, type: string): OrbitSimNode {
   const b = makeNode('b', 'project')
   const c = makeNode('c', 'costar')
   const links: OrbitSimLink[] = [
-    { source: a, target: b, kind: 'acted-in' },
-    { source: b, target: c, kind: 'cast-in' },
+    { source: a, target: b, kind: 'acted-in', focus: 1 },
+    { source: b, target: c, kind: 'cast-in', focus: 1 },
   ]
   const adj = buildAdjacency(links)
   const n = neighborhoodOf(adj, 'b')
@@ -111,6 +128,52 @@ function makeNode(id: string, type: string): OrbitSimNode {
   const params = orbitQueryToApiParams(q)
   assert.equal(params.media, 'movie')
   assert.equal(params.yearFrom, 2010)
+}
+
+{
+  // Springs land on the target without overshooting, whatever the frame rate.
+  for (const dt of [1 / 144, 1 / 60, 1 / 20]) {
+    let value = 100
+    let velocity = 0
+    for (let t = 0; t < 3; t += dt) {
+      ;[value, velocity] = springStep(value, velocity, 0, 5, dt)
+      assert.ok(value >= 0, 'no overshoot')
+    }
+    assert.ok(value < 0.1, 'settles')
+  }
+}
+
+{
+  // A layout that is the on-screen picture turned a quarter gets turned back.
+  const onScreen = makeNode('movie-1', 'project')
+  onScreen.view = createView(0, 100)
+  const next = makeNode('movie-1', 'project')
+  next.x = 100
+  alignLayout([next], new Map([['movie-1', onScreen]]), { x: 1, y: 1 })
+  assert.ok(Math.hypot(next.x, next.y - 100) < 1e-6)
+}
+
+{
+  // Nodes already on screen keep their drawn position; new ones start at the center or their title.
+  const onScreen = makeNode('movie-1', 'project')
+  onScreen.view = createView(40, 7)
+  const kept = makeNode('movie-1', 'project')
+  const added = makeNode('movie-2', 'project')
+  const person = makeNode('person-9', 'costar')
+  added.x = 200
+  assignViews(
+    [kept, added, person],
+    [{ source: added, target: person, kind: 'cast-in', focus: 1 }],
+    new Map([['movie-1', onScreen]]),
+  )
+  assert.equal(kept.view.x, 40)
+  assert.equal(added.view.x, 0)
+  assert.equal(person.view.x, 170)
+}
+
+{
+  assert.deepEqual(orbitStretch(1200, 800), { x: 1.5, y: 1 })
+  assert.ok(orbitStretch(400, 560).y > 1)
 }
 
 console.log('orbit pure tests: OK')

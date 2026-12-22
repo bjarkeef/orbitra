@@ -1,125 +1,122 @@
 <template>
-  <div>
-    <SkeletonDetailPage v-if="pending && !movie" />
+  <div class="relative">
+    <Transition name="sk-swap">
+      <SkeletonDetailPage v-if="pending && !movie" />
 
-    <div v-else-if="errorMsg && !movie" class="max-w-xl mx-auto py-16 px-4 sm:px-6 text-center">
-      <p class="text-xl text-slate-300 mb-2">Could not load this movie</p>
-      <p class="text-slate-500 text-sm mb-6">{{ errorMsg }}</p>
-      <button type="button" class="btn-ghost mr-4" @click="refresh()">Retry</button>
-      <NuxtLink to="/" class="btn-ghost">Back home</NuxtLink>
-    </div>
+      <div v-else-if="errorMsg && !movie" class="max-w-xl mx-auto py-16 px-4 sm:px-6 text-center">
+        <p class="text-xl text-slate-300 mb-2">Could not load this movie</p>
+        <p class="text-slate-500 text-sm mb-6">{{ errorMsg }}</p>
+        <button type="button" class="btn-ghost mr-4" @click="refresh()">Retry</button>
+        <NuxtLink to="/" class="btn-ghost">Back home</NuxtLink>
+      </div>
 
-    <div v-else-if="movie" class="title-page pb-16">
-      <UITitleHero
-        kind-label="Movie"
-        :title="movie.title"
-        :tagline="movie.tagline"
-        :poster-url="posterUrl"
-        :backdrop-style="backdropImgPath"
-      >
-        <template #badges>
-          <span
-            v-if="year"
-            class="rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 ring-1 ring-white/10"
-          >{{ year }}</span>
-          <span
-            v-if="movie.vote_average"
-            class="rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 ring-1 ring-white/10"
-          >★ {{ movie.vote_average.toFixed(1) }}<span v-if="movie.vote_count" class="text-slate-400"> · {{ formatVotes(movie.vote_count) }}</span></span>
-          <span
-            v-if="runtimeLabel"
-            class="rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 ring-1 ring-white/10"
-          >{{ runtimeLabel }}</span>
-          <span
-            v-for="g in (movie.genres || []).slice(0, 4)"
-            :key="g.id"
-            class="rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-medium text-indigo-100 ring-1 ring-indigo-400/25"
-          >{{ g.name }}</span>
-        </template>
-      </UITitleHero>
+      <div v-else-if="movie" class="title-page pb-16">
+        <UITitleHero
+          kind-label="Movie"
+          :title="movie.title"
+          :tagline="movie.tagline"
+          :poster-url="posterUrl"
+          :backdrop-style="backdropImgPath"
+        >
+          <template #badges>
+            <span
+              v-if="year"
+              class="rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 ring-1 ring-white/10"
+            >{{ year }}</span>
+            <span
+              v-if="movie.vote_average"
+              class="rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 ring-1 ring-white/10"
+            >★ {{ movie.vote_average.toFixed(1) }}<span v-if="movie.vote_count" class="text-slate-400"> · {{ formatVotes(movie.vote_count) }}</span></span>
+            <span
+              v-if="runtimeLabel"
+              class="rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 ring-1 ring-white/10"
+            >{{ runtimeLabel }}</span>
+            <span
+              v-for="g in (movie.genres || []).slice(0, 4)"
+              :key="g.id"
+              class="rounded-full bg-indigo-500/20 px-3 py-1 text-xs font-medium text-indigo-100 ring-1 ring-indigo-400/25"
+            >{{ g.name }}</span>
+          </template>
+        </UITitleHero>
 
-      <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 -mt-4 relative z-10 space-y-8">
-        <section class="grid gap-6 lg:grid-cols-3 lg:items-start">
-          <div class="lg:col-span-2 space-y-6 min-w-0">
-            <div class="section-card">
-              <h2 class="text-xl font-bold text-slate-100">Overview</h2>
-              <p class="mt-3 text-slate-300 leading-relaxed text-sm sm:text-base">
-                {{ movie.overview || 'No overview on TMDB for this title.' }}
-              </p>
-            </div>
-
-            <UITrailerSection :videos="videos" />
-
-            <UIMediaGallery
-              v-if="galleryImages"
-              title="Images"
-              subtitle="Backdrops & posters from TMDB"
-              :images="galleryImages"
-              prefer="auto"
-            />
-
-            <div v-if="pending && !cast.length" class="section-card">
-              <div class="h-6 w-24 rounded bg-slate-700/70 animate-pulse mb-4" />
-              <div class="flex gap-3 overflow-hidden">
-                <div v-for="n in 6" :key="n" class="shrink-0 w-20 aspect-poster rounded-md bg-slate-700/60 animate-pulse" />
+        <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 -mt-4 relative z-10 space-y-8">
+          <section class="grid gap-6 lg:grid-cols-3 lg:items-start">
+            <div class="lg:col-span-2 space-y-6 min-w-0">
+              <div class="section-card">
+                <h2 class="text-xl font-bold text-slate-100">Overview</h2>
+                <p class="mt-3 text-slate-300 leading-relaxed text-sm sm:text-base">
+                  {{ movie.overview || 'No overview on TMDB for this title.' }}
+                </p>
               </div>
-            </div>
-            <div v-else-if="cast.length" class="section-card scrollbar overflow-x-auto">
-              <h2 class="text-xl font-bold text-slate-100 mb-4">Cast</h2>
-              <CastRail :cast="cast" sort-by-popularity />
-            </div>
 
-            <!-- Collection progress reads local ratings: client-only so cached HTML is user-neutral -->
-            <ClientOnly>
-              <MCollection v-if="movie.belongs_to_collection" :movie="movie" />
-            </ClientOnly>
-          </div>
+              <UITrailerSection :videos="videos" />
 
-          <aside class="space-y-6 min-w-0 lg:sticky lg:top-20">
-            <Information mtype="movie" :object="movie" />
-            <div
-              v-if="providers?.results && Object.keys(providers.results).length"
-              class="section-card"
-            >
-              <h2 class="text-xl font-bold text-slate-100 mb-1">Where to watch</h2>
-              <p class="text-xs text-slate-500 mb-4">Availability via TMDB / JustWatch</p>
-              <!-- Region comes from a cookie / browser locale: client-only so cached HTML is region-neutral -->
+              <UIMediaGallery
+                v-if="galleryImages"
+                title="Images"
+                subtitle="Backdrops & posters from TMDB"
+                :images="galleryImages"
+                prefer="auto"
+              />
+
+              <SkeletonCastRail v-if="pending && !cast.length" class="sk-scope" />
+              <div v-else-if="cast.length" class="section-card scrollbar overflow-x-auto">
+                <h2 class="text-xl font-bold text-slate-100 mb-4">Cast</h2>
+                <CastRail :cast="cast" sort-by-popularity />
+              </div>
+
+              <!-- Collection progress reads local ratings: client-only so cached HTML is user-neutral -->
               <ClientOnly>
-                <MProviders :providers="providers" />
+                <MCollection v-if="movie.belongs_to_collection" :movie="movie" />
               </ClientOnly>
             </div>
-            <div
-              v-else-if="pending"
-              class="h-28 rounded-lg bg-slate-800/80 animate-pulse"
-            />
-          </aside>
-        </section>
-      </div>
 
-      <div
-        v-if="pending || recommendations.length || similar.length"
-        class="space-y-12 mt-12"
-      >
-        <HomeRail
-          v-if="pending || recommendations.length"
-          title="Recommended"
-          subtitle="Titles TMDB suggests based on this movie"
-          :items="recommendations"
-          media-type="movie"
-          :loading="pending && !recommendations.length"
-          @retry="refresh()"
-        />
-        <HomeRail
-          v-if="pending || similar.length"
-          title="More like this"
-          subtitle="Similar movies from TMDB"
-          :items="similar"
-          media-type="movie"
-          :loading="pending && !similar.length"
-          @retry="refresh()"
-        />
+            <aside class="space-y-6 min-w-0 lg:sticky lg:top-20">
+              <Information mtype="movie" :object="movie" />
+              <div
+                v-if="providers?.results && Object.keys(providers.results).length"
+                class="section-card"
+              >
+                <h2 class="text-xl font-bold text-slate-100 mb-1">Where to watch</h2>
+                <p class="text-xs text-slate-500 mb-4">Availability via TMDB / JustWatch</p>
+                <!-- Region comes from a cookie / browser locale: client-only so cached HTML is region-neutral -->
+                <ClientOnly>
+                  <MProviders :providers="providers" />
+                </ClientOnly>
+              </div>
+              <div
+                v-else-if="pending"
+                class="sk-scope section-card h-28"
+              />
+            </aside>
+          </section>
+        </div>
+
+        <div
+          v-if="pending || recommendations.length || similar.length"
+          class="space-y-12 mt-12"
+        >
+          <HomeRail
+            v-if="pending || recommendations.length"
+            title="Recommended"
+            subtitle="Titles TMDB suggests based on this movie"
+            :items="recommendations"
+            media-type="movie"
+            :loading="pending && !recommendations.length"
+            @retry="refresh()"
+          />
+          <HomeRail
+            v-if="pending || similar.length"
+            title="More like this"
+            subtitle="Similar movies from TMDB"
+            :items="similar"
+            media-type="movie"
+            :loading="pending && !similar.length"
+            @retry="refresh()"
+          />
+        </div>
       </div>
-    </div>
+    </Transition>
   </div>
 </template>
 

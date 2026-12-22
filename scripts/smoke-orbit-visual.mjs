@@ -68,14 +68,14 @@ async function goto(url, retries = 2) {
   const res = await goto(base + '/orbit/6193')
   ok('orbit person', res && res.ok())
   await page.waitForSelector('.actor-graph canvas', { timeout: 30_000 })
-  await page.waitForFunction(() => !document.querySelector('.actor-graph .animate-pulse'), {
+  await page.waitForFunction(() => document.querySelector('.actor-graph canvas')?.getAttribute('aria-busy') === 'false', {
     timeout: 90_000,
   }).catch(() => fails.push('orbit graph still loading'))
   await page.waitForTimeout(2500)
 
   ok('canvas present', (await page.locator('.actor-graph canvas').count()) > 0)
-  const stats = await page.locator('.actor-graph').innerText().catch(() => '')
-  ok('stats nodes', /nodes/.test(stats), stats.replace(/\s+/g, ' ').slice(0, 140))
+  const stats = await page.locator('.orbit-stage').innerText().catch(() => '')
+  ok('orbit stats', /co-stars/.test(stats), stats.replace(/\s+/g, ' ').slice(0, 140))
 
   const canvasInfo = await page.evaluate(() => {
     const c = document.querySelector('.actor-graph canvas')
@@ -92,7 +92,7 @@ async function goto(url, retries = 2) {
   ok('no graph error', (await page.getByText('Could not build orbit').count()) === 0)
 
   // collaborator chips should use real faces when TMDB has paths
-  const chipImgs = await page.locator('img.w-7.h-7.rounded-full').count()
+  const chipImgs = await page.locator('img.w-9.h-9.rounded-full').count()
   ok('collaborator avatars present', chipImgs >= 1, `imgs=${chipImgs}`)
 
   await page.screenshot({ path: path.join(out, '06-person-orbit.png'), fullPage: false })
@@ -108,6 +108,7 @@ async function goto(url, retries = 2) {
   }
 
   // select first list item
+  await page.getByRole('button', { name: /Browse/ }).click()
   const listItem = page.locator('[role="option"]').nth(1)
   if (await listItem.count()) {
     await listItem.click()
