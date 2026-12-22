@@ -11,40 +11,36 @@
       </div>
     </header>
 
-    <div v-if="loading" class="flex gap-4 overflow-hidden" aria-busy="true">
-      <div
-        v-for="n in 6"
-        :key="n"
-        class="shrink-0 w-36 sm:w-44 rounded-xl overflow-hidden bg-slate-900 ring-1 ring-slate-800/80 animate-pulse"
-      >
-        <div class="relative aspect-poster bg-slate-800/90">
-          <div class="absolute top-2 right-2 h-6 w-11 rounded-md bg-slate-900/70 ring-1 ring-slate-600/40" />
+    <div class="relative">
+      <Transition name="sk-swap">
+        <div v-if="loading" class="sk-scope flex gap-4 overflow-hidden pb-2" aria-busy="true">
+          <SkeletonPoster v-for="n in 10" :key="n" class="shrink-0 w-36 sm:w-44" />
         </div>
-      </div>
-    </div>
 
-    <div v-else-if="error" class="rounded-xl border border-slate-700/60 bg-slate-900/50 px-4 py-8 text-center">
-      <p class="text-slate-400 text-sm">{{ error }}</p>
-      <button type="button" class="mt-3 btn-ghost" @click="$emit('retry')">Retry</button>
-    </div>
+        <div v-else-if="error" class="rounded-xl border border-slate-700/60 bg-slate-900/50 px-4 py-8 text-center">
+          <p class="text-slate-400 text-sm">{{ error }}</p>
+          <button type="button" class="mt-3 btn-ghost" @click="$emit('retry')">Retry</button>
+        </div>
 
-    <!--
-      No JS drag/click interception — it was eating NuxtLink navigations.
-      Desktop: arrow buttons + scrollbar / shift+wheel / trackpad.
-      Touch: native horizontal scroll (touch-action: pan-x).
-    -->
-    <div
-      v-else
-      ref="scroller"
-      class="rail-scroller"
-    >
-      <HomePosterCard
-        v-for="item in items"
-        :key="item.id + '-' + (item.media_type || mediaType || '')"
-        class="shrink-0 w-36 sm:w-44"
-        :item="item"
-        :media-type="mediaType || item.media_type"
-      />
+        <!--
+          No JS drag/click interception — it was eating NuxtLink navigations.
+          Desktop: arrow buttons + scrollbar / shift+wheel / trackpad.
+          Touch: native horizontal scroll (touch-action: pan-x).
+        -->
+        <div
+          v-else
+          ref="scroller"
+          class="rail-scroller"
+        >
+          <HomePosterCard
+            v-for="item in items"
+            :key="item.id + '-' + (item.media_type || mediaType || '')"
+            class="shrink-0 w-36 sm:w-44"
+            :item="item"
+            :media-type="mediaType || item.media_type"
+          />
+        </div>
+      </Transition>
     </div>
   </section>
 </template>

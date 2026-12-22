@@ -6,7 +6,9 @@
           ← All orbits
         </NuxtLink>
         <h1 class="mt-1 text-2xl sm:text-3xl font-black text-white">
-          {{ personName || 'Orbit' }}
+          <Transition name="fade-swap" mode="out-in">
+            <span :key="personName" class="inline-block">{{ personName || 'Orbit' }}</span>
+          </Transition>
         </h1>
       </div>
       <NuxtLink
@@ -23,21 +25,24 @@
       <NuxtLink to="/orbit" class="btn-ghost mt-4 inline-block">Back to orbit explorer</NuxtLink>
     </div>
 
-    <ClientOnly v-else>
-      <LazyActorOrbitStage
-        :person-id="personId"
-        :person-name="personName"
-        :sync-route="true"
-      />
-      <template #fallback>
-        <div class="h-96 rounded-xl bg-slate-900/80 animate-pulse ring-1 ring-slate-700/60" />
-      </template>
-    </ClientOnly>
+    <ActorOrbit
+      v-else
+      :person-id="personId"
+      :person-name="personName"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
+definePageMeta({
+  // One page instance for every person: hopping between orbits animates instead of reloading,
+  // and keeps the scroll position so the graph stays in view.
+  key: 'orbit-person',
+  scrollToTop: (to, from) => to.name !== from.name,
+})
+
 const route = useRoute()
+const nameHint = useOrbitNameHint()
 const { getPersonDetailed, imageUrl } = useTmdb()
 
 const personId = computed(() => String(route.params.personId))
@@ -48,7 +53,10 @@ const { data: person, error } = useLazyAsyncData(
   { watch: [personId] },
 )
 
-const personName = computed(() => person.value?.name || '')
+const personName = computed(() => {
+  if (person.value?.name) return person.value.name
+  return nameHint.value?.id === personId.value ? nameHint.value.name : ''
+})
 const errorMsg = computed(() => {
   const e = error.value as { statusMessage?: string, message?: string } | null
   if (!e) return null

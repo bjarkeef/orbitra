@@ -6,7 +6,9 @@
           Co-star orbit
         </p>
         <h2 class="text-xl sm:text-2xl font-black text-slate-100 mt-0.5">
-          {{ title }}
+          <Transition name="fade-swap" mode="out-in">
+            <span :key="title" class="inline-block">{{ title }}</span>
+          </Transition>
         </h2>
         <p class="text-xs text-slate-500 mt-1 max-w-xl">
           Server-built collaboration graph — posters &amp; faces on the canvas, list companion for accessibility.
@@ -50,12 +52,14 @@
     <ActorOrbitInsightsPanel
       :insights="insights"
       :truncated="truncated"
+      :loading="loading"
     />
 
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,20rem)] lg:items-start">
-      <LazyActorGraph
+      <ActorGraph
         v-model:animate="animate"
         :person-id="personId"
+        :person-name="personName"
         :height="height"
         :max-projects="maxProjects"
         :top-cast-per-project="topCast"
@@ -67,6 +71,7 @@
         @select="onSelect"
         @insights="onInsights"
         @built="onBuilt"
+        @loading="loading = $event"
       />
 
       <div class="space-y-3">
@@ -77,6 +82,7 @@
         />
         <ActorOrbitNodeList
           :nodes="nodes"
+          :loading="loading"
           :selected-id="selectedId"
           @select="onSelectFromList"
         />
@@ -103,6 +109,8 @@ const props = defineProps<{
 
 const route = useRoute()
 const router = useRouter()
+/** Lets the next orbit page show the name at once instead of waiting for the person request. */
+const nameHint = useOrbitNameHint()
 
 const caps = orbitGraphDefaults(import.meta.client ? window.innerWidth : 1024)
 const maxProjects = ref(caps.maxProjects)
@@ -116,6 +124,7 @@ const yearTo = ref<number | null>(null)
 
 const insights = ref<GraphPayload['insights'] | null>(null)
 const truncated = ref(false)
+const loading = ref(true)
 const nodes = ref<GraphNode[]>([])
 const selectedId = ref<string | null>(null)
 const selectedNode = ref<OrbitSimNode | GraphNode | null>(null)
@@ -229,8 +238,8 @@ const sharedForSelected = computed(() => {
   return collab?.sharedTitles || []
 })
 
-// Hydrate from route once
-if (props.syncRoute) {
+function readRoute() {
+  if (!props.syncRoute) return
   const q = orbitQueryFromRouteQuery(route.query as Record<string, unknown>, {
     maxProjects: caps.maxProjects,
     topCast: caps.topCastPerProject,
@@ -241,8 +250,16 @@ if (props.syncRoute) {
   yearTo.value = q.yearTo
   maxProjects.value = q.maxProjects
   topCast.value = q.topCast
-  if (typeof route.query.node === 'string') selectedId.value = route.query.node
+  selectedId.value = typeof route.query.node === 'string' ? route.query.node : null
 }
+readRoute()
+
+// The stage stays mounted while the user hops between people, so pick up the new URL's state.
+watch(() => props.personId, () => {
+  selectedNode.value = null
+  selectedId.value = null
+  readRoute()
+})
 
 function pushRoute() {
   if (!props.syncRoute) return
@@ -302,6 +319,20 @@ function expandDensity() {
 }
 
 function onRecenter(tmdbId: number) {
-  navigateTo({ path: `/orbit/${tmdbId}`, query: { view: 'orbit' } })
+  const name = selectedNode.value?.label
+  if (name) nameHint.value = { id: String(tmdbId), name }
+  // Keep the filters, except the era: the next person may have nothing in that decade.
+  const filters = orbitQueryToRoutePatch(
+    {
+      maxProjects: maxProjects.value,
+      topCast: topCast.value,
+      media: media.value,
+      rank: rank.value,
+      yearFrom: null,
+      yearTo: null,
+    },
+    { maxProjects: caps.maxProjects, topCast: caps.topCastPerProject },
+  )
+  navigateTo({ path: `/orbit/${tmdbId}`, query: { ...filters, view: 'orbit' } })
 }
 </script>

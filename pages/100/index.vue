@@ -69,69 +69,73 @@
         </div>
       </div>
 
-      <div v-if="pending && !items.length">
-        <SkeletonPosterGrid :count="12" />
-      </div>
-
-      <div
-        v-else-if="errorMsg"
-        class="rounded-2xl border border-slate-800 bg-slate-900/50 px-6 py-10 text-center"
-      >
-        <p class="text-slate-300">{{ errorMsg }}</p>
-        <button type="button" class="btn-primary mt-4 text-sm" @click="refresh()">
-          Try again
-        </button>
-      </div>
-
-      <template v-else-if="items.length">
-        <div class="poster-grid">
-          <div
-            v-for="(item, index) in items"
-            :key="tab + '-' + item.id"
-            class="relative"
-          >
-            <span
-              class="absolute z-10 -top-1.5 -left-1.5 flex h-7 min-w-[1.75rem] items-center justify-center rounded-lg px-1.5 text-xs font-black shadow-lg ring-1"
-              :class="rankClass(index)"
-            >
-              {{ index + 1 }}
-            </span>
-            <HomePosterCard
-              :item="item"
-              :media-type="tab"
-            />
+      <div class="relative">
+        <Transition name="sk-swap">
+          <div v-if="pending && !items.length">
+            <SkeletonPosterGrid :count="12" />
           </div>
-        </div>
 
-        <div
-          v-if="items.length < 100 && page < totalPages"
-          class="mt-10 flex flex-col items-center gap-3"
-        >
-          <button
-            type="button"
-            class="btn-primary"
-            :disabled="loadingMore"
-            @click="loadMore"
+          <div
+            v-else-if="errorMsg"
+            class="rounded-2xl border border-slate-800 bg-slate-900/50 px-6 py-10 text-center"
           >
-            {{ loadingMore ? 'Loading…' : 'Load more' }}
-          </button>
-          <p class="text-xs text-slate-500">
-            {{ items.length }} loaded · aim for 100 on this list
-          </p>
-        </div>
-        <p
-          v-else-if="items.length >= 100"
-          class="mt-10 text-center text-sm text-slate-500"
-        >
-          Top 100 loaded for {{ tab === 'movie' ? 'movies' : 'TV' }}.
-        </p>
-      </template>
+            <p class="text-slate-300">{{ errorMsg }}</p>
+            <button type="button" class="btn-primary mt-4 text-sm" @click="refresh()">
+              Try again
+            </button>
+          </div>
 
-      <div
-        v-else
-        class="rounded-2xl border border-slate-800/80 bg-slate-900/40 px-6 py-12 text-center text-slate-400"
-      >
-        No titles returned.
+          <div v-else-if="items.length">
+            <div class="poster-grid">
+              <div
+                v-for="(item, index) in items"
+                :key="tab + '-' + item.id"
+                class="relative"
+              >
+                <span
+                  class="absolute z-10 -top-1.5 -left-1.5 flex h-7 min-w-[1.75rem] items-center justify-center rounded-lg px-1.5 text-xs font-black shadow-lg ring-1"
+                  :class="rankClass(index)"
+                >
+                  {{ index + 1 }}
+                </span>
+                <HomePosterCard
+                  :item="item"
+                  :media-type="tab"
+                />
+              </div>
+            </div>
+
+            <div
+              v-if="items.length < 100 && page < totalPages"
+              class="mt-10 flex flex-col items-center gap-3"
+            >
+              <button
+                type="button"
+                class="btn-primary"
+                :disabled="loadingMore"
+                @click="loadMore"
+              >
+                {{ loadingMore ? 'Loading…' : 'Load more' }}
+              </button>
+              <p class="text-xs text-slate-500">
+                {{ items.length }} loaded · aim for 100 on this list
+              </p>
+            </div>
+            <p
+              v-else-if="items.length >= 100"
+              class="mt-10 text-center text-sm text-slate-500"
+            >
+              Top 100 loaded for {{ tab === 'movie' ? 'movies' : 'TV' }}.
+            </p>
+          </div>
+
+          <div
+            v-else
+            class="rounded-2xl border border-slate-800/80 bg-slate-900/40 px-6 py-12 text-center text-slate-400"
+          >
+            No titles returned.
+          </div>
+        </Transition>
       </div>
     </div>
   </div>

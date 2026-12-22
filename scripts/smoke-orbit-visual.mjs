@@ -68,7 +68,7 @@ async function goto(url, retries = 2) {
   const res = await goto(base + '/orbit/6193')
   ok('orbit person', res && res.ok())
   await page.waitForSelector('.actor-graph canvas', { timeout: 30_000 })
-  await page.waitForFunction(() => !document.querySelector('.actor-graph .animate-pulse'), {
+  await page.waitForFunction(() => document.querySelector('.actor-graph canvas')?.getAttribute('aria-busy') === 'false', {
     timeout: 90_000,
   }).catch(() => fails.push('orbit graph still loading'))
   await page.waitForTimeout(2500)

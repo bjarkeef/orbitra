@@ -17,11 +17,21 @@
     <div class="relative max-w-screen-2xl mx-auto px-4 sm:px-6 min-h-hero sm:min-h-hero-sm flex flex-col justify-end pb-10 pt-20">
       <p class="text-xs uppercase tracking-hero text-indigo-300/90 mb-3">Now featuring</p>
 
-      <div v-if="loading" class="space-y-3 max-w-xl animate-pulse">
-        <div class="h-10 bg-slate-800/80 rounded w-2/3" />
-        <div class="h-4 bg-slate-800/60 rounded w-full" />
-        <div class="h-4 bg-slate-800/60 rounded w-5/6" />
-        <div class="h-10 bg-slate-800/70 rounded w-36 mt-4" />
+      <!-- Same boxes as the loaded copy + slide dots, so nothing moves when they arrive -->
+      <div v-if="loading" class="sk-scope max-w-2xl" aria-busy="true">
+        <div class="min-h-hero-copy sm:min-h-hero-copy-sm">
+          <div class="sk h-9 sm:h-14 w-4/5" />
+          <div class="mt-4 max-w-xl space-y-2.5 py-1">
+            <div class="sk h-3.5 w-full" />
+            <div class="sk h-3.5 w-full" />
+            <div class="sk h-3.5 w-3/5" />
+          </div>
+          <div class="sk mt-6 h-10 w-32 !rounded-full" />
+        </div>
+        <div class="mt-8 flex gap-2">
+          <div class="sk h-1.5 w-8" />
+          <div v-for="n in 7" :key="n" class="sk h-1.5 w-3" />
+        </div>
       </div>
 
       <div v-else-if="error" class="max-w-lg">

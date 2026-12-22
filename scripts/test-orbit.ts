@@ -12,6 +12,7 @@ import {
   stepOrbitPhysics,
   tmdbImageUrl,
 } from '../utils/orbitSim'
+import { alignLayout, assignViews, createView, springStep } from '../utils/orbitMotion'
 import type { OrbitSimLink, OrbitSimNode } from '../utils/orbitSimTypes'
 import {
   orbitQueryFromRouteQuery,
@@ -30,6 +31,7 @@ function makeNode(id: string, type: string): OrbitSimNode {
     vx: 0,
     vy: 0,
     r: 10,
+    view: createView(0, 0),
   }
 }
 
@@ -40,9 +42,9 @@ function makeNode(id: string, type: string): OrbitSimNode {
   const c1 = makeNode('person-2', 'costar')
   const nodes = [center, p1, p2, c1]
   const links: OrbitSimLink[] = [
-    { source: center, target: p1, kind: 'acted-in' },
-    { source: center, target: p2, kind: 'acted-in' },
-    { source: p1, target: c1, kind: 'cast-in' },
+    { source: center, target: p1, kind: 'acted-in', focus: 1 },
+    { source: center, target: p2, kind: 'acted-in', focus: 1 },
+    { source: p1, target: c1, kind: 'cast-in', focus: 1 },
   ]
   seedOrbitLayout(nodes, links)
   assert.equal(center.x, 0)
@@ -68,8 +70,8 @@ function makeNode(id: string, type: string): OrbitSimNode {
   const b = makeNode('b', 'project')
   const c = makeNode('c', 'costar')
   const links: OrbitSimLink[] = [
-    { source: a, target: b, kind: 'acted-in' },
-    { source: b, target: c, kind: 'cast-in' },
+    { source: a, target: b, kind: 'acted-in', focus: 1 },
+    { source: b, target: c, kind: 'cast-in', focus: 1 },
   ]
   const adj = buildAdjacency(links)
   const n = neighborhoodOf(adj, 'b')
@@ -111,6 +113,58 @@ function makeNode(id: string, type: string): OrbitSimNode {
   const params = orbitQueryToApiParams(q)
   assert.equal(params.media, 'movie')
   assert.equal(params.yearFrom, 2010)
+}
+
+{
+  // Springs land on the target without overshooting, whatever the frame rate.
+  for (const dt of [1 / 144, 1 / 60, 1 / 20]) {
+    let value = 100
+    let velocity = 0
+    for (let t = 0; t < 3; t += dt) {
+      ;[value, velocity] = springStep(value, velocity, 0, 5, dt)
+      assert.ok(value >= 0, 'no overshoot')
+    }
+    assert.ok(value < 0.1, 'settles')
+  }
+}
+
+{
+  // A layout that is the on-screen picture turned a quarter gets turned back.
+  const onScreen = makeNode('movie-1', 'project')
+  onScreen.view = createView(0, 100)
+  const next = makeNode('movie-1', 'project')
+  next.x = 100
+  alignLayout([next], new Map([['movie-1', onScreen]]))
+  assert.ok(Math.hypot(next.x, next.y - 100) < 1e-6)
+}
+
+{
+  // Nodes already on screen keep their drawn position; new ones start at the center or their title.
+  const onScreen = makeNode('movie-1', 'project')
+  onScreen.view = createView(40, 7)
+  const kept = makeNode('movie-1', 'project')
+  const added = makeNode('movie-2', 'project')
+  const person = makeNode('person-9', 'costar')
+  added.x = 200
+  assignViews(
+    [kept, added, person],
+    [{ source: added, target: person, kind: 'cast-in', focus: 1 }],
+    new Map([['movie-1', onScreen]]),
+  )
+  assert.equal(kept.view.x, 40)
+  assert.equal(added.view.x, 0)
+  assert.equal(person.view.x, 170)
+}
+
+{
+  // Two nodes seeded almost on the same spot separate without being flung away.
+  const a = makeNode('a', 'project')
+  const b = makeNode('b', 'project')
+  b.x = 0.001
+  let alpha = 1
+  for (let i = 0; i < 40; i++) alpha = stepOrbitPhysics([a, b], [], alpha)
+  const gap = Math.hypot(a.x - b.x, a.y - b.y)
+  assert.ok(gap > 10 && gap < 400, `gap ${gap}`)
 }
 
 console.log('orbit pure tests: OK')

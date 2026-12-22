@@ -1,7 +1,10 @@
 <template>
+  <!-- While loading, the same markup holds the space so the graph below never jumps -->
   <div
-    v-if="insights"
-    class="rounded-xl bg-slate-900/80 ring-1 ring-slate-700/70 p-4 sm:p-5 space-y-4"
+    v-if="insights || loading"
+    class="rounded-xl bg-slate-900/80 ring-1 ring-slate-700/70 p-4 sm:p-5 space-y-4 transition-opacity duration-300"
+    :class="insights ? (loading ? 'opacity-50' : '') : 'sk-scope'"
+    :aria-busy="loading"
   >
     <div class="flex flex-wrap items-end justify-between gap-2">
       <div>
@@ -17,28 +20,34 @@
       <div class="rounded-lg bg-slate-950/70 ring-1 ring-slate-800 px-3 py-2 text-center">
         <dt class="text-[10px] uppercase tracking-wide text-slate-500">Projects</dt>
         <dd class="text-lg sm:text-xl font-black text-amber-200 tabular-nums">
-          {{ insights.totalProjects }}
+          <template v-if="insights">{{ insights.totalProjects }}</template>
+          <span v-else class="sk inline-block h-4 w-8 align-middle" />
         </dd>
       </div>
       <div class="rounded-lg bg-slate-950/70 ring-1 ring-slate-800 px-3 py-2 text-center">
         <dt class="text-[10px] uppercase tracking-wide text-slate-500">Co-stars</dt>
         <dd class="text-lg sm:text-xl font-black text-emerald-300 tabular-nums">
-          {{ insights.totalCostars }}
+          <template v-if="insights">{{ insights.totalCostars }}</template>
+          <span v-else class="sk inline-block h-4 w-8 align-middle" />
         </dd>
       </div>
       <div class="rounded-lg bg-slate-950/70 ring-1 ring-slate-800 px-3 py-2 text-center">
         <dt class="text-[10px] uppercase tracking-wide text-slate-500">Repeat</dt>
         <dd class="text-lg sm:text-xl font-black text-rose-300 tabular-nums">
-          {{ insights.repeatCollaborators }}
+          <template v-if="insights">{{ insights.repeatCollaborators }}</template>
+          <span v-else class="sk inline-block h-4 w-8 align-middle" />
         </dd>
       </div>
     </dl>
 
-    <div v-if="topCollaborators.length">
+    <div v-if="!insights || topCollaborators.length">
       <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
         Top collaborators
       </p>
-      <ul class="flex flex-wrap gap-2 list-none p-0 m-0">
+      <div v-if="!insights" class="flex flex-wrap gap-2">
+        <div v-for="n in 8" :key="n" class="sk h-9 w-36 !rounded-full" />
+      </div>
+      <ul v-else class="reveal flex flex-wrap gap-2 list-none p-0 m-0">
         <li v-for="c in topCollaborators" :key="c.tmdbId">
           <NuxtLink
             :to="'/actor/' + c.tmdbId"
@@ -75,6 +84,7 @@ export type OrbitInsights = GraphInsights
 const props = defineProps<{
   insights: OrbitInsights | null
   truncated?: boolean
+  loading?: boolean
 }>()
 
 const { imageUrl } = useTmdb()

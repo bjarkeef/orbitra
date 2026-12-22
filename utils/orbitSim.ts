@@ -61,11 +61,16 @@ export function stepOrbitPhysics(
     for (let j = i + 1; j < n; j++) {
       const b = nodes[j]
       if (!b) continue
-      const dx = b.x - a.x
-      const dy = b.y - a.y
-      const dist2 = dx * dx + dy * dy || 0.01
-      const dist = Math.sqrt(dist2)
-      const force = (forceScale * nextAlpha) / dist2
+      let dx = b.x - a.x
+      let dy = b.y - a.y
+      if (!dx && !dy) {
+        // Same spot: pick a stable direction so the pair can separate.
+        dx = Math.cos(i + j)
+        dy = Math.sin(i + j)
+      }
+      const dist = Math.sqrt(dx * dx + dy * dy)
+      // Floor the distance: nodes seeded almost on top of each other would be flung off screen.
+      const force = (forceScale * nextAlpha) / Math.max(dist * dist, 100)
       const fx = (dx / dist) * force
       const fy = (dy / dist) * force
       if (a.fx === undefined) {

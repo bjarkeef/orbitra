@@ -1,15 +1,26 @@
 <template>
   <div
-    v-if="nodes.length"
-    class="rounded-xl bg-slate-900/80 ring-1 ring-slate-700/70 p-3 sm:p-4"
+    v-if="nodes.length || loading"
+    class="rounded-xl bg-slate-900/80 ring-1 ring-slate-700/70 p-3 sm:p-4 transition-opacity duration-300"
+    :class="nodes.length ? (loading ? 'opacity-50' : '') : 'sk-scope'"
+    :aria-busy="loading"
   >
     <div class="flex items-center justify-between gap-2 mb-2">
       <h3 class="text-xs font-bold uppercase tracking-wide text-slate-400">Orbit list</h3>
       <p class="text-[10px] text-slate-600">Keyboard-friendly companion</p>
     </div>
+    <div v-if="!nodes.length" class="h-48 sm:h-64 overflow-hidden space-y-0.5">
+      <div v-for="n in 8" :key="n" class="flex h-8 items-center gap-2 px-2">
+        <span class="sk h-2 w-2 !rounded-full" />
+        <span class="sk h-3" :style="{ width: 45 + (n * 17) % 30 + '%' }" />
+        <span class="sk ml-auto h-2.5 w-9" />
+      </div>
+    </div>
     <ul
+      v-else
+      :key="nodes[0]?.id"
       ref="listEl"
-      class="max-h-48 sm:max-h-64 overflow-y-auto space-y-0.5 list-none p-0 m-0"
+      class="reveal max-h-48 sm:max-h-64 overflow-y-auto space-y-0.5 list-none p-0 m-0"
       role="listbox"
       :aria-label="'Orbit nodes'"
       @keydown="onKey"
@@ -48,6 +59,7 @@ import type { GraphNode } from '~/utils/orbitTypes'
 const props = defineProps<{
   nodes: GraphNode[]
   selectedId?: string | null
+  loading?: boolean
 }>()
 
 defineEmits<{

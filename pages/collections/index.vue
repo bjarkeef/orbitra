@@ -39,60 +39,64 @@
     </form>
 
     <div class="mt-8">
-      <div v-if="pending && !items.length">
-        <SkeletonPosterGrid :count="8" />
-      </div>
-      <div v-else-if="errorMsg" class="text-center text-slate-400 py-8">
-        <p>{{ errorMsg }}</p>
-        <button type="button" class="btn-ghost mt-3" @click="refresh()">Retry</button>
-      </div>
-      <template v-else>
-        <p class="text-sm text-slate-500 mb-4">
-          {{ filteredItems.length }} collection{{ filteredItems.length === 1 ? '' : 's' }}
-          <span v-if="catalogSize != null"> (catalog {{ catalogSize }})</span>
-        </p>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <NuxtLink
-            v-for="c in filteredItems"
-            :key="c.id"
-            :to="'/collection/' + c.id"
-            class="section-card hover:ring-1 hover:ring-indigo-500/40 transition-all flex flex-col gap-3"
-          >
-            <div class="flex gap-3">
-              <NuxtImg
-                v-if="posterSrc(c)"
-                :src="posterSrc(c)"
-                :alt="c.name"
-                width="64"
-                height="96"
-                class="w-16 h-24 object-cover rounded-md bg-slate-900 shrink-0"
-                loading="lazy"
-                format="webp"
-              />
-              <div class="min-w-0">
-                <h2 class="font-bold text-slate-100 line-clamp-2">{{ c.name }}</h2>
-                <p class="text-xs text-slate-500 mt-1">
-                  {{ c.part_count }} films
-                  <span v-if="c.first_release_date">
-                    · {{ yearOf(c.first_release_date) }}–{{ yearOf(c.last_release_date) || '?' }}
-                  </span>
-                </p>
-                <p
-                  v-if="progressLabel(c)"
-                  class="text-xs mt-2 font-medium"
-                  :class="progressClass(c)"
-                >
-                  {{ progressLabel(c) }}
-                </p>
-              </div>
+      <div class="relative">
+        <Transition name="sk-swap">
+          <div v-if="pending && !items.length">
+            <SkeletonCollectionGrid />
+          </div>
+          <div v-else-if="errorMsg" class="text-center text-slate-400 py-8">
+            <p>{{ errorMsg }}</p>
+            <button type="button" class="btn-ghost mt-3" @click="refresh()">Retry</button>
+          </div>
+          <div v-else>
+            <p class="text-sm text-slate-500 mb-4">
+              {{ filteredItems.length }} collection{{ filteredItems.length === 1 ? '' : 's' }}
+              <span v-if="catalogSize != null"> (catalog {{ catalogSize }})</span>
+            </p>
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <NuxtLink
+                v-for="c in filteredItems"
+                :key="c.id"
+                :to="'/collection/' + c.id"
+                class="section-card hover:ring-1 hover:ring-indigo-500/40 transition-all flex flex-col gap-3"
+              >
+                <div class="flex gap-3">
+                  <NuxtImg
+                    v-if="posterSrc(c)"
+                    :src="posterSrc(c)"
+                    :alt="c.name"
+                    width="64"
+                    height="96"
+                    class="w-16 h-24 object-cover rounded-md bg-slate-900 shrink-0"
+                    loading="lazy"
+                    format="webp"
+                  />
+                  <div class="min-w-0">
+                    <h2 class="font-bold text-slate-100 line-clamp-2">{{ c.name }}</h2>
+                    <p class="text-xs text-slate-500 mt-1">
+                      {{ c.part_count }} films
+                      <span v-if="c.first_release_date">
+                        · {{ yearOf(c.first_release_date) }}–{{ yearOf(c.last_release_date) || '?' }}
+                      </span>
+                    </p>
+                    <p
+                      v-if="progressLabel(c)"
+                      class="text-xs mt-2 font-medium"
+                      :class="progressClass(c)"
+                    >
+                      {{ progressLabel(c) }}
+                    </p>
+                  </div>
+                </div>
+                <p v-if="c.overview" class="text-xs text-slate-500 line-clamp-2">{{ c.overview }}</p>
+              </NuxtLink>
             </div>
-            <p v-if="c.overview" class="text-xs text-slate-500 line-clamp-2">{{ c.overview }}</p>
-          </NuxtLink>
-        </div>
-        <p v-if="!filteredItems.length" class="text-center text-slate-400 py-10">
-          No collections match these filters.
-        </p>
-      </template>
+            <p v-if="!filteredItems.length" class="text-center text-slate-400 py-10">
+              No collections match these filters.
+            </p>
+          </div>
+        </Transition>
+      </div>
     </div>
   </div>
 </template>

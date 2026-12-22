@@ -131,41 +131,45 @@
           </button>
         </div>
 
-        <div v-if="resultsPending && !items.length">
-          <SkeletonPosterGrid :count="12" />
-        </div>
-        <div
-          v-else-if="resultsError"
-          class="rounded-2xl border border-slate-800 bg-slate-900/50 px-6 py-10 text-center"
-        >
-          <p class="text-slate-300">{{ resultsError }}</p>
-          <button type="button" class="btn-primary mt-4 text-sm" @click="refreshResults()">
-            Try again
-          </button>
-        </div>
-        <template v-else-if="items.length">
-          <div :class="resultsPending ? 'opacity-60 pointer-events-none' : ''">
-            <SearchMovieGrid :movies="gridItems" />
-          </div>
-          <div v-if="page < totalPages" class="mt-8 flex justify-center">
-            <button
-              type="button"
-              class="btn-primary min-w-[10rem]"
-              :disabled="loadingMore"
-              @click="loadMore"
+        <div class="relative">
+          <Transition name="sk-swap">
+            <div v-if="resultsPending && !items.length">
+              <SkeletonPosterGrid :count="12" />
+            </div>
+            <div
+              v-else-if="resultsError"
+              class="rounded-2xl border border-slate-800 bg-slate-900/50 px-6 py-10 text-center"
             >
-              {{ loadingMore ? 'Loading…' : 'See more' }}
-            </button>
-          </div>
-        </template>
-        <div
-          v-else
-          class="rounded-2xl border border-slate-800/80 bg-slate-900/40 px-6 py-14 text-center"
-        >
-          <p class="text-lg text-slate-300 font-medium">Nothing matched this combo</p>
-          <p class="mt-2 text-sm text-slate-500 max-w-md mx-auto">
-            Try a looser time budget or another mood.
-          </p>
+              <p class="text-slate-300">{{ resultsError }}</p>
+              <button type="button" class="btn-primary mt-4 text-sm" @click="refreshResults()">
+                Try again
+              </button>
+            </div>
+            <div v-else-if="items.length">
+              <div :class="resultsPending ? 'opacity-60 pointer-events-none' : ''">
+                <SearchMovieGrid :movies="gridItems" />
+              </div>
+              <div v-if="page < totalPages" class="mt-8 flex justify-center">
+                <button
+                  type="button"
+                  class="btn-primary min-w-[10rem]"
+                  :disabled="loadingMore"
+                  @click="loadMore"
+                >
+                  {{ loadingMore ? 'Loading…' : 'See more' }}
+                </button>
+              </div>
+            </div>
+            <div
+              v-else
+              class="rounded-2xl border border-slate-800/80 bg-slate-900/40 px-6 py-14 text-center"
+            >
+              <p class="text-lg text-slate-300 font-medium">Nothing matched this combo</p>
+              <p class="mt-2 text-sm text-slate-500 max-w-md mx-auto">
+                Try a looser time budget or another mood.
+              </p>
+            </div>
+          </Transition>
         </div>
       </section>
 
