@@ -120,8 +120,15 @@ function knownFor(p: any) {
     .join(', ')
 }
 
+const title = 'Orbit explorer — Orbitra'
+const description = 'Pick an actor or director and explore who they keep working with, as an interactive co-star graph you can share.'
+
 useSeoMeta({
-  title: 'Orbit explorer — Orbitra',
-  description: 'Explore co-star collaboration orbits for film and TV people. Server-built graphs, no client API keys.',
+  title,
+  description,
+  ogTitle: title,
+  ogDescription: description,
+  ogImage: useSharePreviewImage(),
+  twitterCard: 'summary_large_image',
 })
 </script>

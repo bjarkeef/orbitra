@@ -22,6 +22,13 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     tmdbAPI: process.env.TMDB_API,
+    public: {
+      // Link-preview images need absolute URLs. Vercel sets the production domain at build
+      // time; override with NUXT_PUBLIC_SITE_URL on other hosts.
+      siteUrl: process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : 'https://orbitra-livid.vercel.app',
+    },
   },
 
   /**

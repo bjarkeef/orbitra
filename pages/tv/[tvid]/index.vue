@@ -185,6 +185,8 @@ const {
   imageUrl,
 } = useTmdb()
 
+const { fallbackTo } = usePartialRender()
+
 const id = computed(() => String(route.params.tvid))
 
 const {
@@ -198,7 +200,7 @@ const {
     const tvid = id.value
     const [detailed, providers] = await Promise.all([
       getTvDetailed(tvid),
-      getTvProviders(tvid).catch(() => null),
+      getTvProviders(tvid).catch(fallbackTo(null)),
     ])
     return { detailed, providers }
   },

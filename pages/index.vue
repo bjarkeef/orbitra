@@ -101,6 +101,18 @@ const airingToday = computed(() => rails.value?.airingToday || [])
 const popularMovies = computed(() => rails.value?.popularMovies || [])
 const popularTv = computed(() => rails.value?.popularTv || [])
 
+const title = 'Orbitra — Map the orbits of film & TV'
+const description = 'Pick any actor and see who they keep working with. Explore shareable co-star graphs, find where to watch, and get a pick for tonight.'
+
+useSeoMeta({
+  title,
+  description,
+  ogTitle: title,
+  ogDescription: description,
+  ogImage: useSharePreviewImage(),
+  twitterCard: 'summary_large_image',
+})
+
 const err = computed(() => {
   const e = error.value as { statusMessage?: string, message?: string } | null
   if (!e) return undefined

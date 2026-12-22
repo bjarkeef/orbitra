@@ -8,10 +8,8 @@ Built with [Nuxt 4](https://nuxt.com/), [Tailwind CSS](https://tailwindcss.com/)
 
 [![CI](https://github.com/bjarkeef/orbitra/actions/workflows/ci.yml/badge.svg)](https://github.com/bjarkeef/orbitra/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-slate.svg)](./LICENSE)
-[![Live demo](https://img.shields.io/badge/demo-paused_until_mid--Dec-orange)](https://orbitra-livid.vercel.app)
+[![Live demo](https://img.shields.io/badge/demo-online-brightgreen)](https://orbitra-livid.vercel.app)
 [![Good first issues](https://img.shields.io/github/issues/bjarkeef/orbitra/good%20first%20issue?label=good%20first%20issues&color=7c3aed)](https://github.com/bjarkeef/orbitra/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
-
-> **Demo temporarily down.** The live demo at [orbitra-livid.vercel.app](https://orbitra-livid.vercel.app) went over Vercel's free-tier limits after a traffic spike and is paused until mid-December 2026. The fixes (CDN caching, a locked-down API proxy, rate limiting) are already merged; see [Staying inside a free tier](#staying-inside-a-free-tier). Meanwhile, [run it locally](#quick-start) in about two minutes with a free TMDB key.
 
 <p align="center">
   <img src="docs/screenshots/06-person-orbit.png" alt="Shareable Orbit co-star graph for a person" width="900" />
@@ -23,7 +21,7 @@ Built with [Nuxt 4](https://nuxt.com/), [Tailwind CSS](https://tailwindcss.com/)
 
 <p align="center">
   <a href="https://orbitra-livid.vercel.app/orbit/6193"><strong>Try a shareable orbit</strong></a>
-  · Leonardo DiCaprio · filters and selection live in the URL (works again once the demo is back)
+  · Leonardo DiCaprio · filters and selection live in the URL
 </p>
 
 ---
@@ -146,8 +144,8 @@ CI runs prepare → lint → knip → typecheck → build on `main` (see [`.gith
 Orbitra is built so a traffic spike lands on the CDN, not on serverless functions or TMDB:
 
 - **API responses are public and CDN-cacheable** (`s-maxage` + `stale-while-revalidate`, TTLs per resource in `server/utils/memoryCache.ts`). The in-process memory cache only de-dupes within one warm instance.
-- **Detail pages** (`/`, `/m/*`, `/tv/*`, `/actor/*`, `/orbit/*`, `/100`) are CDN-cached via `routeRules`. Per-visitor bits (watch region, local ratings) render client-side, and a failed render is sent as `no-store` so errors are never cached.
-- **The TMDB proxy only forwards paths the app uses** (`server/utils/tmdbAllowlist.ts`), so the demo can't be used as a free TMDB API.
+- **Detail pages** (`/`, `/m/*`, `/tv/*`, `/actor/*`, `/orbit/*`, `/100`) are CDN-cached via `routeRules`. Per-visitor bits (watch region, local ratings) render client-side, and a failed or incomplete render is sent as `no-store`. Orbit graphs and collection lists with missing TMDB data are cached for one minute only.
+- **The TMDB proxy only forwards paths the app uses** (`server/utils/tmdbAllowlist.ts`), and drops query params it doesn't know, so the demo can't be used as a free TMDB API and junk params don't trigger extra TMDB calls.
 - **Orbit graph params snap to presets and decades**, so hand-edited share links reuse cached graphs instead of each causing ~40 TMDB calls.
 - **Images load straight from TMDB's CDN** at the size `imageUrl` picks (no paid image optimization).
 - **`robots.txt`** keeps crawlers off the API, query-driven pages and deep episode trees, and opts out of AI training crawlers.

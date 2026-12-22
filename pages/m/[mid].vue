@@ -133,6 +133,8 @@ const {
   imageUrl,
 } = useTmdb()
 
+const { fallbackTo } = usePartialRender()
+
 const id = computed(() => String(route.params.mid))
 
 const {
@@ -146,7 +148,7 @@ const {
     const mid = id.value
     const [detailed, providers] = await Promise.all([
       getMovieDetailed(mid),
-      getMovieProviders(mid).catch(() => null),
+      getMovieProviders(mid).catch(fallbackTo(null)),
     ])
     return { detailed, providers }
   },

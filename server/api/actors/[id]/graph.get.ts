@@ -11,12 +11,13 @@
  *
  * Size params snap to a few presets and years snap to whole decades, so share links with
  * hand-edited values reuse the same cache entry instead of each triggering a fresh
- * ~40-call TMDB fan-out. Responses are public and CDN-cacheable for 24h.
+ * ~40-call TMDB fan-out. Responses are public and CDN-cacheable for 24h, or for one minute
+ * when some title credits failed to load (`meta.partial`).
  *
  * @route GET /api/actors/:id/graph
  */
 
-import { MemoryCache, publicCacheControl } from '../../../utils/memoryCache'
+import { MemoryCache, PARTIAL_TTL_MS, partialCacheControl, publicCacheControl } from '../../../utils/memoryCache'
 import type {
   GraphInsights,
   GraphLink,
@@ -33,6 +34,11 @@ const TMDB_API_BASE = 'https://api.themoviedb.org/3'
 
 const graphCache = new MemoryCache<GraphPayload>({ maxEntries: 200 })
 const inflight = new Map<string, Promise<GraphPayload>>()
+
+/** Graphs missing some title credits get a short TTL so they are rebuilt soon. */
+function graphCacheControl(graph: GraphPayload): string {
+  return graph.meta?.partial ? partialCacheControl() : publicCacheControl(CACHE_TTL_MS / 1000)
+}
 
 interface TmdbPersonLite {
   id: number
@@ -324,6 +330,7 @@ async function buildGraph(options: {
     r: 30,
   })
 
+  let failedCredits = 0
   const batchSize = 5
   for (let i = 0; i < projects.length; i += batchSize) {
     const batch = projects.slice(i, i + batchSize)
@@ -390,8 +397,9 @@ async function buildGraph(options: {
             }
           }
         }
-        catch {
-          /* skip failed title credits */
+        catch (err: unknown) {
+          // Draw the title without its cast. A 404 is TMDB's real answer, not an outage.
+          if ((err as { statusCode?: number }).statusCode !== 404) failedCredits++
         }
       }),
     )
@@ -449,7 +457,7 @@ async function buildGraph(options: {
     meta: {
       cache: 'MISS',
       buildMs: Date.now() - t0,
-      partial: false,
+      partial: failedCredits > 0,
       media,
       rank,
       yearFrom,
@@ -498,7 +506,7 @@ export default defineEventHandler(async (event): Promise<GraphPayload> => {
   const cached = graphCache.get(cacheKey)
   if (cached) {
     setHeader(event, 'X-Orbitra-Cache', 'HIT')
-    setHeader(event, 'Cache-Control', publicCacheControl(CACHE_TTL_MS / 1000))
+    setHeader(event, 'Cache-Control', graphCacheControl(cached))
     return {
       ...cached,
       meta: { ...cached.meta, cache: 'HIT' },
@@ -520,7 +528,7 @@ export default defineEventHandler(async (event): Promise<GraphPayload> => {
       yearTo,
     })
       .then((payload) => {
-        graphCache.set(cacheKey, payload, CACHE_TTL_MS)
+        graphCache.set(cacheKey, payload, payload.meta?.partial ? PARTIAL_TTL_MS : CACHE_TTL_MS)
         return payload
       })
       .finally(() => {
@@ -530,6 +538,6 @@ export default defineEventHandler(async (event): Promise<GraphPayload> => {
   }
 
   const payload = await pending
-  setHeader(event, 'Cache-Control', publicCacheControl(CACHE_TTL_MS / 1000))
+  setHeader(event, 'Cache-Control', graphCacheControl(payload))
   return payload
 })
