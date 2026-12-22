@@ -302,11 +302,11 @@
           </section>
 
           <!-- Career timeline -->
-          <section v-if="yearGroups.length" class="section-card">
+          <section v-if="bundle?.titles.length" class="section-card">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
               <div>
                 <h2 class="text-xl font-bold text-slate-100">Career timeline</h2>
-                <p class="text-xs text-slate-500 mt-1">By release / first air year · movie &amp; TV merged</p>
+                <p class="text-xs text-slate-500 mt-1">Movies and TV by release date</p>
               </div>
               <div class="flex rounded-lg overflow-hidden border border-slate-600 text-sm">
                 <button
@@ -334,49 +334,11 @@
               </div>
             </div>
 
-            <div v-if="viewMode === 'timeline'" class="space-y-8">
-              <div
-                v-for="group in yearGroups"
-                :key="group.year ?? 'u'"
-                class="relative pl-6 border-l border-slate-700"
-              >
-                <span class="absolute -left-2 top-0 h-4 w-4 rounded-full bg-indigo-500 ring-4 ring-slate-800" />
-                <h3 class="text-lg font-bold text-indigo-200 mb-3">
-                  {{ group.year ?? 'Undated' }}
-                  <span class="text-xs font-normal text-slate-500 ml-2">{{ group.items.length }} title(s)</span>
-                </h3>
-                <ul class="space-y-2 list-none p-0 m-0">
-                  <li
-                    v-for="t in group.items"
-                    :key="t.key"
-                  >
-                    <NuxtLink
-                      :to="titleHref(t)"
-                      class="flex gap-3 items-start rounded-lg hover:bg-slate-900/60 p-2 -ml-2 transition-colors"
-                    >
-                      <NuxtImg
-                        v-if="t.poster_path"
-                        :src="imageUrl(t.poster_path, 'w185')"
-                        alt=""
-                        width="48"
-                        height="72"
-                        class="w-12 h-[4.5rem] object-cover rounded bg-slate-900 shrink-0"
-                        loading="lazy"
-                        format="webp"
-                      />
-                      <div class="min-w-0">
-                        <p class="font-semibold text-slate-100">{{ t.title }}</p>
-                        <p class="text-xs text-slate-500 mt-0.5">
-                          <span class="uppercase">{{ t.media_type }}</span>
-                          · {{ t.roles.map((r) => r.label).join(', ') }}
-                          <span v-if="t.vote_average"> · ★ {{ t.vote_average.toFixed(1) }}</span>
-                        </p>
-                      </div>
-                    </NuxtLink>
-                  </li>
-                </ul>
-              </div>
-            </div>
+            <ActorCareerTimeline
+              v-if="viewMode === 'timeline'"
+              :key="person.id"
+              :titles="bundle.titles"
+            />
 
             <div v-else-if="viewMode === 'grid'">
               <div class="poster-grid-sm">
@@ -397,10 +359,7 @@
 </template>
 
 <script setup lang="ts">
-import {
-  aggregatePersonCredits,
-  groupCreditsByYear,
-} from '~/utils/personCredits'
+import { aggregatePersonCredits } from '~/utils/personCredits'
 
 const route = useRoute()
 const {
@@ -439,10 +398,6 @@ const bundle = computed(() => {
     minVotesForCritical: minVotesCritical,
   })
 })
-
-const yearGroups = computed(() =>
-  bundle.value ? groupCreditsByYear(bundle.value.timeline) : [],
-)
 
 const popularGrid = computed(() => {
   if (!bundle.value) return []
