@@ -7,7 +7,8 @@
  *
  * Catalogue policy:
  * - Upstream `include_adult` is always forced to `false`.
- * - Client-supplied `include_adult` and `api_key` query params are stripped (never trusted).
+ * - Only query params Orbitra uses are forwarded; `include_adult`, `api_key` and unknown
+ *   params are dropped before the cache lookup.
  *
  * Abuse limits:
  * - Only paths in `server/utils/tmdbAllowlist` are forwarded (404 otherwise).
@@ -33,7 +34,7 @@ import {
   publicCacheControl,
   tmdbProxyTtlMs,
 } from '../../utils/memoryCache'
-import { TMDB_MAX_PAGE, isAllowedTmdbPath } from '../../utils/tmdbAllowlist'
+import { TMDB_MAX_PAGE, isAllowedTmdbPath, pickAllowedTmdbQuery } from '../../utils/tmdbAllowlist'
 
 /** Upstream TMDB error body (partial). */
 interface TmdbUpstreamErrorBody {
@@ -98,44 +99,12 @@ function resolvePathSegments(pathParam: string | string[] | undefined): string[]
   return segments
 }
 
-/**
- * Build upstream query string from the incoming request, stripping client secrets
- * and always forcing `include_adult=false`.
- */
-function buildUpstreamSearch(
-  query: Record<string, unknown>,
-  apiKey: string,
-): URLSearchParams {
-  const search = new URLSearchParams()
-
-  for (const [key, value] of Object.entries(query)) {
-    if (key === 'api_key' || key === 'include_adult') continue
-    if (value === undefined || value === null) continue
-    if (Array.isArray(value)) {
-      for (const v of value) {
-        if (v !== undefined && v !== null) search.append(key, String(v))
-      }
-    }
-    else {
-      search.set(key, String(value))
-    }
-  }
-
+/** Build the upstream query string; `include_adult=false` is always forced. */
+function buildUpstreamSearch(query: Record<string, string>, apiKey: string): URLSearchParams {
+  const search = new URLSearchParams(query)
   search.set('include_adult', 'false')
   search.set('api_key', apiKey)
   return search
-}
-
-/**
- * Query bag for cache keys: strip secrets (include_adult is always false upstream).
- */
-function cacheQueryBag(query: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(query)) {
-    if (key === 'api_key' || key === 'include_adult') continue
-    out[key] = value
-  }
-  return out
 }
 
 function rethrowAsH3(err: unknown): never {
@@ -210,22 +179,22 @@ export default defineEventHandler(async (event): Promise<TmdbProxyResponse> => {
   }
 
   const segments = resolvePathSegments(event.context.params?.path)
-  const incomingQuery = getQuery(event) as Record<string, unknown>
   const resourcePath = segments.join('/')
 
   if (!isAllowedTmdbPath(resourcePath)) {
     throw createError({ statusCode: 404, statusMessage: 'Unknown TMDB resource' })
   }
 
-  if (incomingQuery.page !== undefined) {
-    const page = Number(incomingQuery.page)
+  const query = pickAllowedTmdbQuery(resourcePath, getQuery(event))
+  if (query.page !== undefined) {
+    const page = Number(query.page)
     if (!Number.isInteger(page) || page < 1 || page > TMDB_MAX_PAGE) {
       throw createError({ statusCode: 400, statusMessage: `page must be 1-${TMDB_MAX_PAGE}` })
     }
+    query.page = String(page)
   }
 
-  const cacheQuery = cacheQueryBag(incomingQuery)
-  const cacheKey = cacheKeyFromPathQuery(resourcePath, cacheQuery)
+  const cacheKey = cacheKeyFromPathQuery(resourcePath, query)
   const ttlMs = tmdbProxyTtlMs(segments)
   const ttlSec = Math.max(1, Math.floor(ttlMs / 1000))
 
@@ -236,7 +205,7 @@ export default defineEventHandler(async (event): Promise<TmdbProxyResponse> => {
     return cached
   }
 
-  const search = buildUpstreamSearch(incomingQuery, String(apiKey))
+  const search = buildUpstreamSearch(query, String(apiKey))
   const tmdbUrl = `${TMDB_API_BASE}/${resourcePath}?${search.toString()}`
 
   try {

@@ -147,6 +147,7 @@ const curated = [
 ] as const
 
 const { imageUrl } = useTmdb()
+const { fallbackTo } = usePartialRender()
 
 const { data: faces } = useLazyAsyncData(
   'home-orbit-spotlight-faces',
@@ -164,13 +165,13 @@ const { data: faces } = useLazyAsyncData(
             image: imageUrl(person.profile_path, 'w185'),
           } satisfies SpotlightPerson
         }
-        catch {
-          return {
+        catch (err: unknown) {
+          return fallbackTo<SpotlightPerson>({
             id: c.id,
             name: c.name,
             blurb: c.blurb,
             image: '',
-          } satisfies SpotlightPerson
+          })(err)
         }
       }),
     )

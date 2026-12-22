@@ -14,7 +14,9 @@
 import { uniqueCatalogIds } from '../../utils/collectionCatalog'
 import {
   MemoryCache,
+  PARTIAL_TTL_MS,
   cacheKeyFromPathQuery,
+  partialCacheControl,
   publicCacheControl,
 } from '../../utils/memoryCache'
 
@@ -49,9 +51,16 @@ export interface CollectionBrowseItem {
   last_release_date?: string | null
 }
 
-const listCache = new MemoryCache<CollectionBrowseItem[]>({ maxEntries: 20 })
+interface CollectionCatalog {
+  items: CollectionBrowseItem[]
+  /** Some collections failed to load, so the list is incomplete. */
+  partial: boolean
+}
+
+const listCache = new MemoryCache<CollectionCatalog>({ maxEntries: 20 })
 const LIST_TTL_MS = 6 * 60 * 60 * 1000 // 6h — catalog is stable
 
+/** Returns `null` for an id TMDB no longer has; any other failure throws. */
 async function fetchCollection(
   apiKey: string,
   id: number,
@@ -62,8 +71,9 @@ async function fetchCollection(
       headers: { Accept: 'application/json' },
     })
   }
-  catch {
-    return null
+  catch (err: unknown) {
+    if ((err as { statusCode?: number }).statusCode === 404) return null
+    throw err
   }
 }
 
@@ -116,18 +126,24 @@ export default defineEventHandler(async (event) => {
 
   if (!catalog) {
     const ids = uniqueCatalogIds()
-    const settled = await Promise.all(ids.map(id => fetchCollection(String(apiKey), id)))
-    catalog = []
-    for (const body of settled) {
-      if (!body) continue
-      const item = toBrowseItem(body)
-      if (item && item.part_count > 0) catalog.push(item)
+    const settled = await Promise.allSettled(ids.map(id => fetchCollection(String(apiKey), id)))
+    const failed = settled.filter(r => r.status === 'rejected').length
+    if (failed === ids.length) {
+      throw createError({ statusCode: 502, statusMessage: 'Could not load collections from TMDB' })
     }
-    catalog.sort((a, b) => a.name.localeCompare(b.name))
-    listCache.set(cacheKey, catalog, LIST_TTL_MS)
+
+    const items: CollectionBrowseItem[] = []
+    for (const result of settled) {
+      if (result.status !== 'fulfilled' || !result.value) continue
+      const item = toBrowseItem(result.value)
+      if (item && item.part_count > 0) items.push(item)
+    }
+    items.sort((a, b) => a.name.localeCompare(b.name))
+    catalog = { items, partial: failed > 0 }
+    listCache.set(cacheKey, catalog, catalog.partial ? PARTIAL_TTL_MS : LIST_TTL_MS)
   }
 
-  let results = catalog.slice()
+  let results = catalog.items.slice()
 
   if (genreId != null) {
     results = results.filter(c => c.genre_ids.includes(genreId))
@@ -142,10 +158,10 @@ export default defineEventHandler(async (event) => {
     results = results.filter(c => c.part_count <= maxParts)
   }
 
-  setHeader(event, 'Cache-Control', publicCacheControl(LIST_TTL_MS / 1000))
+  setHeader(event, 'Cache-Control', catalog.partial ? partialCacheControl() : publicCacheControl(LIST_TTL_MS / 1000))
   return {
     results,
     total: results.length,
-    catalog_size: catalog.length,
+    catalog_size: catalog.items.length,
   }
 })

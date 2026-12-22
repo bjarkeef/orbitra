@@ -172,6 +172,8 @@ function paramOne(v: string | string[] | undefined): string {
   return Array.isArray(v) ? String(v[0] ?? '') : String(v ?? '')
 }
 
+const { fallbackTo } = usePartialRender()
+
 const tvId = computed(() => paramOne(route.params.tvid))
 const seasonNum = computed(() => paramOne(route.params.seasonnum))
 const episodeNum = computed(() => paramOne(route.params.episodenum))
@@ -190,19 +192,12 @@ const {
   () => `tv-ep-${tvId.value}-${seasonNum.value}-${episodeNum.value}`,
   async () => {
     const [show, ep, seasonData] = await Promise.all([
-      getTv(tvId.value).catch(() => null),
+      getTv(tvId.value).catch(fallbackTo(null)),
       getTvEpisode(tvId.value, seasonNum.value, episodeNum.value),
-      getTvSeason(tvId.value, seasonNum.value).catch(() => null),
+      getTvSeason(tvId.value, seasonNum.value).catch(fallbackTo(null)),
     ])
-    let seriesCast: any[] = []
-    try {
-      const credits = await getTvCredits(tvId.value)
-      seriesCast = credits.cast || []
-    }
-    catch {
-      seriesCast = []
-    }
-    return { show, episode: ep, season: seasonData, seriesCast }
+    const credits = await getTvCredits(tvId.value).catch(fallbackTo(null))
+    return { show, episode: ep, season: seasonData, seriesCast: (credits?.cast || []) as any[] }
   },
   { watch: [tvId, seasonNum, episodeNum] },
 )

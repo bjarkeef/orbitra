@@ -38,7 +38,7 @@
 
 <script setup lang="ts">
 const route = useRoute()
-const { getPersonDetailed } = useTmdb()
+const { getPersonDetailed, imageUrl } = useTmdb()
 
 const personId = computed(() => String(route.params.personId))
 
@@ -55,12 +55,24 @@ const errorMsg = computed(() => {
   return e.statusMessage || e.message || 'Could not load person'
 })
 
+const pageTitle = computed(() =>
+  personName.value ? `${personName.value} · Orbit — Orbitra` : 'Orbit — Orbitra',
+)
+const pageDescription = computed(() =>
+  personName.value
+    ? `See who ${personName.value} keeps working with: an interactive co-star graph on Orbitra.`
+    : 'Co-star orbit graph on Orbitra.',
+)
+const defaultPreview = useSharePreviewImage()
+const portrait = computed(() => imageUrl(person.value?.profile_path, 'w500'))
+
 useSeoMeta({
-  title: computed(() => personName.value ? `${personName.value} · Orbit — Orbitra` : 'Orbit — Orbitra'),
-  description: computed(() =>
-    personName.value
-      ? `Co-star collaboration orbit for ${personName.value} on Orbitra.`
-      : 'Co-star orbit graph on Orbitra.',
-  ),
+  title: pageTitle,
+  description: pageDescription,
+  ogTitle: pageTitle,
+  ogDescription: pageDescription,
+  ogImage: () => portrait.value || defaultPreview,
+  // Portraits get cropped badly in the wide card, so use the small one for them.
+  twitterCard: () => portrait.value ? 'summary' : 'summary_large_image',
 })
 </script>

@@ -172,6 +172,18 @@ export function tmdbProxyTtlMs(segments: string[]): number {
   return msMinutes(15)
 }
 
+/** How long to keep a response that is missing data because some TMDB calls failed. */
+export const PARTIAL_TTL_MS = 60_000
+
+/**
+ * `Cache-Control` for a response built with missing upstream data. A short shared TTL still
+ * absorbs a traffic spike during a TMDB outage, but there is no stale-while-revalidate, so
+ * the incomplete copy is gone once the minute is up.
+ */
+export function partialCacheControl(): string {
+  return `public, max-age=0, s-maxage=${PARTIAL_TTL_MS / 1000}`
+}
+
 /**
  * Shared-cache `Cache-Control` value for public, user-neutral responses.
  *
