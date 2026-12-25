@@ -47,7 +47,7 @@
       >
         <div class="flex items-baseline gap-2 mb-2.5">
           <span
-            class="inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+            class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold"
             :class="group.badgeClass"
           >{{ group.label }}</span>
           <span class="text-xs text-slate-500">{{ group.hint }}</span>

@@ -4,8 +4,8 @@
     <div v-if="hasCommunity">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Community
+          <p class="text-sm font-semibold text-slate-300">
+            TMDB score
           </p>
           <p class="mt-1 flex items-baseline gap-1.5">
             <span
@@ -40,11 +40,11 @@
 
     <!-- Your rating (movies / local only) -->
     <div v-if="showUser" class="pt-3 border-t border-slate-700/50">
-      <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <p class="text-sm font-semibold text-slate-300">
         Your rating
       </p>
       <p class="mt-1 text-xs text-slate-500">
-        Saved in this browser · counts toward collection progress
+        Saved in this browser and counted in your collection progress
       </p>
       <!-- Personal rating comes from browser storage: client-only so cached HTML stays shareable -->
       <ClientOnly>

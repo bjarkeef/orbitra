@@ -1,13 +1,11 @@
 <template>
   <div class="page-shell pb-16">
     <header class="mb-10 max-w-2xl">
-      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300/90">Signature feature</p>
-      <h1 class="mt-2 text-3xl sm:text-4xl font-black text-white tracking-tight">
+      <h1 class="text-3xl sm:text-4xl font-black text-white tracking-tight">
         Map the orbits of film &amp; TV
       </h1>
       <p class="mt-3 text-slate-400 text-sm sm:text-base leading-relaxed">
-        Pick a person and explore their co-star constellation — built on the server, rendered as a living graph.
-        No API keys in the browser.
+        Pick an actor or director and see who they keep working with.
       </p>
     </header>
 
@@ -67,8 +65,8 @@
           :to="'/orbit/' + f.id"
           class="section-card !p-4 hover:ring-indigo-400/40 transition-shadow group"
         >
-          <p class="text-xs uppercase tracking-wide text-slate-500">{{ f.blurb }}</p>
-          <p class="mt-1 text-xl font-black text-white group-hover:text-indigo-100">{{ f.name }}</p>
+          <p class="text-xl font-black text-white group-hover:text-indigo-100">{{ f.name }}</p>
+          <p class="mt-1 text-sm text-slate-400">{{ f.blurb }}</p>
           <p class="mt-2 text-sm text-indigo-300">Open orbit →</p>
         </NuxtLink>
       </div>
@@ -85,12 +83,12 @@ const searching = ref(false)
 const searched = ref(false)
 
 const featured = [
-  { id: 6193, name: 'Leonardo DiCaprio', blurb: 'Repeat collaborators & prestige titles' },
-  { id: 1245, name: 'Scarlett Johansson', blurb: 'Blockbusters meet indie orbits' },
-  { id: 525, name: 'Christopher Nolan', blurb: 'Crew-adjacent casts across eras' },
-  { id: 1892, name: 'Matt Damon', blurb: 'Ensemble webs & franchises' },
-  { id: 5064, name: 'Meryl Streep', blurb: 'Decades of co-star density' },
-  { id: 287, name: 'Brad Pitt', blurb: 'High-visibility collab graph' },
+  { id: 6193, name: 'Leonardo DiCaprio', blurb: 'His most frequent co-stars' },
+  { id: 1245, name: 'Scarlett Johansson', blurb: 'Marvel and indie films' },
+  { id: 525, name: 'Christopher Nolan', blurb: 'The actors he casts again' },
+  { id: 1892, name: 'Matt Damon', blurb: 'Ensembles and franchises' },
+  { id: 5064, name: 'Meryl Streep', blurb: 'Five decades of co-stars' },
+  { id: 287, name: 'Brad Pitt', blurb: 'Big casts and familiar faces' },
 ]
 
 async function runSearch() {

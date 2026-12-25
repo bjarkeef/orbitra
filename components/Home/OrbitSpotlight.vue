@@ -27,18 +27,14 @@
           <div class="grid gap-8 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)] md:items-center">
             <!-- Copy -->
             <div class="min-w-0">
-              <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-indigo-300/90">
-                Signature feature
-              </p>
               <h2
                 id="orbit-spotlight-heading"
-                class="mt-2 text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight"
+                class="text-2xl sm:text-3xl font-black text-white tracking-tight leading-tight"
               >
                 Map co-star orbits
               </h2>
               <p class="mt-3 text-sm text-slate-400 max-w-md leading-relaxed">
-                Server-built collaboration graphs — posters and faces on the canvas,
-                shareable filters, motion only when you want it.
+                Pick an actor and see who they keep working with, and on which films.
               </p>
               <div class="mt-5 flex flex-wrap gap-2.5">
                 <NuxtLink
@@ -140,10 +136,10 @@ interface SpotlightPerson {
 }
 
 const curated = [
-  { id: 6193, name: 'Leonardo DiCaprio', blurb: 'Featured · open his co-star web' },
-  { id: 1245, name: 'Scarlett Johansson', blurb: 'Dense Marvel / indie orbit' },
-  { id: 525, name: 'Christopher Nolan', blurb: 'Director · cast constellations' },
-  { id: 5064, name: 'Meryl Streep', blurb: 'Career-spanning collaborators' },
+  { id: 6193, name: 'Leonardo DiCaprio', blurb: 'His most frequent co-stars' },
+  { id: 1245, name: 'Scarlett Johansson', blurb: 'Marvel and indie films' },
+  { id: 525, name: 'Christopher Nolan', blurb: 'The actors he casts again' },
+  { id: 5064, name: 'Meryl Streep', blurb: 'Five decades of co-stars' },
 ] as const
 
 const { imageUrl } = useTmdb()

@@ -1,15 +1,9 @@
 <template>
   <div class="page-shell">
     <div class="max-w-3xl">
-      <p class="text-xs font-semibold uppercase tracking-widest text-indigo-400/90">Franchises</p>
-      <h1 class="mt-1 text-3xl sm:text-4xl font-black text-slate-100">Collections</h1>
+      <h1 class="text-3xl sm:text-4xl font-black text-slate-100">Collections</h1>
       <p class="mt-2 text-sm text-slate-400 leading-relaxed">
-        TMDB groups movies into collections (trilogies, universes, series).
-        Membership comes from each movie’s
-        <code class="text-slate-300">belongs_to_collection</code>
-        and the collection’s
-        <code class="text-slate-300">parts</code>
-        list. Rate films on a detail or collection page to track completeness.
+        Trilogies, universes and series in watch order. Rate the films you have seen to track your progress.
       </p>
     </div>
 

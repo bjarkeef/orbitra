@@ -10,8 +10,7 @@
         <div class="flex flex-col lg:flex-row gap-6 lg:gap-10 items-start">
           <div class="sk w-full max-w-xl lg:max-w-md shrink-0 mx-auto lg:mx-0 aspect-video !rounded-2xl" />
           <div class="flex-1 w-full flex flex-col items-center lg:items-start">
-            <div class="sk h-3 w-16" />
-            <div class="sk mt-3 h-8 w-3/5 max-w-md" />
+            <div class="sk h-8 w-3/5 max-w-md" />
             <div class="mt-5 flex gap-2">
               <div v-for="n in 3" :key="n" class="sk h-6 w-20 !rounded-full" />
             </div>
@@ -29,8 +28,8 @@
       >
         <div class="sk shrink-0 mx-auto sm:mx-0 aspect-[2/3] !rounded-2xl" :class="hero.poster" />
         <div class="flex-1 w-full min-w-0 pb-1 flex flex-col items-center sm:items-start">
-          <div class="sk h-3 w-24" />
-          <div class="sk mt-3 h-8 sm:h-11 w-4/5 max-w-lg" />
+          <div v-if="variant === 'season' || variant === 'collection'" class="sk mb-3 h-3.5 w-24" />
+          <div class="sk h-8 sm:h-11 w-4/5 max-w-lg" />
           <div v-if="variant === 'title'" class="sk mt-3.5 h-4 w-2/3 max-w-xs" />
           <div v-if="variant === 'collection'" class="mt-5 w-full max-w-2xl space-y-2.5">
             <div class="sk h-3.5 w-full" />

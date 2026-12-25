@@ -6,14 +6,11 @@
       <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-500/15 via-transparent to-transparent" />
 
       <div class="relative page-shell !pb-10 !pt-10 sm:!pt-14">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300/90 text-center sm:text-left">
-          Search
-        </p>
-        <h1 class="mt-2 text-3xl sm:text-5xl font-black tracking-tight text-white text-center sm:text-left max-w-2xl">
+        <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white text-center sm:text-left max-w-2xl">
           Find movies, shows &amp; people
         </h1>
         <p class="mt-3 text-sm sm:text-base text-slate-400 max-w-xl text-center sm:text-left leading-relaxed">
-          Multi-search across TMDB. Filter to what’s streaming in
+          Filter to what’s streaming in
           <NuxtLink to="/settings" class="text-indigo-300 hover:text-indigo-200 underline-offset-2 hover:underline">{{ watchRegionLabel }}</NuxtLink>,
           or browse
           <NuxtLink to="/discover" class="text-indigo-300 hover:text-indigo-200 underline-offset-2 hover:underline">Discover</NuxtLink>
@@ -48,7 +45,7 @@
             </button>
           </div>
           <p class="mt-2 text-xs text-slate-500">
-            Type at least 3 characters · results update as you type.
+            Type at least 3 characters.
           </p>
         </div>
 
@@ -63,7 +60,7 @@
               :class="mediaFilter === t.id
                 ? 'bg-indigo-500 text-white ring-indigo-400/50'
                 : 'bg-slate-900/60 text-slate-400 ring-slate-700/80 hover:text-slate-200 hover:ring-slate-600'"
-              @click="mediaFilter = t.id"
+              @click="setFilters({ type: t.id })"
             >
               {{ t.label }}
             </button>
@@ -78,7 +75,7 @@
               :aria-checked="streamingOnly"
               class="relative inline-flex h-7 w-12 shrink-0 rounded-full border-2 border-transparent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
               :class="streamingOnly ? 'bg-indigo-500' : 'bg-slate-600'"
-              @click="streamingOnly = !streamingOnly"
+              @click="setFilters({ streaming: streamingOnly ? '' : '1' })"
             >
               <span
                 class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow transition"
@@ -107,7 +104,7 @@
       >
         <p class="text-lg text-slate-300 font-medium">Start typing to search</p>
         <p class="mt-2 text-sm text-slate-500 max-w-md mx-auto">
-          Or jump into curated browsing — same design language as the rest of Orbitra.
+          Or browse instead.
         </p>
         <div class="mt-6 flex flex-wrap justify-center gap-3">
           <NuxtLink to="/discover" class="btn-primary text-sm">Discover by service</NuxtLink>
@@ -204,11 +201,17 @@ useHead({ title: 'Search — Orbitra' })
 const { watchRegion, watchRegionLabel } = useWatchRegion()
 
 const inputEl = ref<HTMLInputElement | null>(null)
-const query = ref('')
-const streamingOnly = ref(false)
-const mediaFilter = ref('all')
+const { filters, setFilters } = useRouteFilters({ q: '', type: 'all', streaming: '' })
+const { savedPages, savePages } = useLoadedPages()
+const query = ref(filters.value.q)
+/** What this page last wrote to the address itself. */
+let syncedQuery = filters.value.q
+const streamingOnly = computed(() => filters.value.streaming === '1')
+const mediaFilter = computed(() =>
+  typeFilters.find(t => t.id === filters.value.type)?.id ?? 'all',
+)
 const results = ref<TmdbMediaItem[]>([])
-const loading = ref(false)
+const loading = ref(query.value.trim().length > 2)
 const error = ref<string | null>(null)
 const searched = ref(false)
 const nextPage = ref(2)
@@ -248,10 +251,16 @@ function clearQuery() {
   nextTick(() => inputEl.value?.focus?.())
 }
 
+function syncQuery(q: string) {
+  syncedQuery = q
+  return setFilters({ q })
+}
+
 function scheduleSearch() {
   if (_debounceTimer) clearTimeout(_debounceTimer)
   const q = activeQuery.value
   if (q.length <= 2) {
+    syncQuery('')
     results.value = []
     searched.value = false
     error.value = null
@@ -263,6 +272,10 @@ function scheduleSearch() {
 }
 
 watch(query, () => scheduleSearch())
+// The address changed without typing, e.g. the Search tab was tapped again.
+watch(() => filters.value.q, (q) => {
+  if (q !== syncedQuery) query.value = q
+})
 watch(streamingOnly, () => {
   if (activeQuery.value.length > 2) scheduleSearch()
 })
@@ -271,7 +284,9 @@ watch(watchRegion, () => {
 })
 
 onMounted(() => {
-  inputEl.value?.focus?.()
+  // Coming back to a search: show its results and leave the phone keyboard closed.
+  if (activeQuery.value.length > 2) search()
+  else inputEl.value?.focus?.()
 })
 
 onBeforeUnmount(() => {
@@ -292,13 +307,20 @@ async function search() {
   loading.value = true
   error.value = null
   searched.value = true
-  nextPage.value = 2
+  await syncQuery(q)
+  const pageCount = savedPages()
   try {
-    const res = await searchMulti(q)
-    let list = res.results || []
-    list = list.slice().sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0))
+    const pages = await Promise.all(
+      Array.from({ length: pageCount }, (_, i) => searchMulti(q, i ? { page: i + 1 } : {})),
+    )
+    const [first = [], ...more] = pages.map(p => p.results || [])
+    let list = first.slice().sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0))
+    list = list.concat(...more)
     list = await applyStreamingFilter(list)
+    // A newer search has taken over while this one was loading.
+    if (q !== activeQuery.value) return
     results.value = list
+    nextPage.value = pageCount + 1
   }
   catch (e: any) {
     error.value = e?.statusMessage || e?.message || 'Search failed.'
@@ -318,6 +340,7 @@ async function getMore() {
     const page = nextPage.value
     const data = await searchMulti(q, { page })
     nextPage.value++
+    savePages(page)
     let extra = data.results || []
     extra = await applyStreamingFilter(extra)
     results.value = [...results.value, ...extra]

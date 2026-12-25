@@ -11,7 +11,7 @@
       </NuxtLink>
 
       <nav
-        class="flex flex-1 justify-end sm:justify-center items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-none -mx-1 px-1"
+        class="hidden md:flex flex-1 justify-center items-center gap-1 lg:gap-1.5"
         aria-label="Primary"
       >
         <NuxtLink
@@ -24,6 +24,26 @@
           {{ link.label }}
         </NuxtLink>
       </nav>
+
+      <!-- On phones the main links are in UIBottomNav -->
+      <NuxtLink
+        to="/settings"
+        class="-mr-2 inline-flex h-10 w-10 items-center justify-center rounded-full text-slate-400 hover:text-slate-100 md:hidden"
+        active-class="!text-indigo-300"
+        aria-label="Settings"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="h-[22px] w-[22px]"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 104 0 2 2 0 10-4 0M7 17a2 2 0 104 0 2 2 0 10-4 0" />
+        </svg>
+      </NuxtLink>
     </div>
   </header>
 </template>
@@ -43,16 +63,10 @@ const links = [
 
 <style scoped>
 .nav-link {
-  @apply rounded-full px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-slate-400
+  @apply rounded-full px-2.5 lg:px-3.5 py-1.5 text-sm font-semibold text-slate-400
     hover:text-slate-100 hover:bg-slate-800/80 transition-colors;
 }
 .nav-link-active {
   @apply text-white bg-indigo-500/25 ring-1 ring-indigo-400/35 hover:bg-indigo-500/30;
-}
-.scrollbar-none {
-  scrollbar-width: none;
-}
-.scrollbar-none::-webkit-scrollbar {
-  display: none;
 }
 </style>

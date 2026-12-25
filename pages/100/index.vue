@@ -5,15 +5,11 @@
       <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-500/12 via-transparent to-transparent" />
 
       <div class="relative page-shell !pb-10 !pt-10 sm:!pt-14">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300/90">
-          Charts
-        </p>
-        <h1 class="mt-2 text-3xl sm:text-5xl font-black tracking-tight text-white max-w-2xl">
+        <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white max-w-2xl">
           Top 100
         </h1>
         <p class="mt-3 text-sm sm:text-base text-slate-400 max-w-xl leading-relaxed">
-          TMDB’s highest-rated titles, ordered by community score.
-          Switch between movies and TV — open any poster for full details, collections, and where to watch.
+          The highest-rated movies and shows on TMDB.
         </p>
 
         <div class="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Chart type">
@@ -43,17 +39,6 @@
           </button>
         </div>
 
-        <div class="mt-6 flex flex-wrap gap-3">
-          <span class="inline-flex items-center rounded-full bg-white/5 px-3 py-1 text-xs text-slate-400 ring-1 ring-white/10">
-            Ranked by TMDB score · needs votes to be trustworthy
-          </span>
-          <span
-            v-if="items.length"
-            class="inline-flex items-center rounded-full bg-white/5 px-3 py-1 text-xs text-slate-400 ring-1 ring-white/10"
-          >
-            Showing {{ items.length }} of ~100
-          </span>
-        </div>
       </div>
     </header>
 
@@ -63,9 +48,6 @@
           <h2 class="text-xl sm:text-2xl font-bold text-slate-100">
             {{ tab === 'movie' ? 'Top rated movies' : 'Top rated TV' }}
           </h2>
-          <p class="text-sm text-slate-500 mt-0.5">
-            TMDB top_rated list · badges use score only when there are enough votes (avoids 10.0-from-one-vote noise)
-          </p>
         </div>
       </div>
 
@@ -118,7 +100,7 @@
                 {{ loadingMore ? 'Loading…' : 'Load more' }}
               </button>
               <p class="text-xs text-slate-500">
-                {{ items.length }} loaded · aim for 100 on this list
+                {{ items.length }} of 100
               </p>
             </div>
             <p
@@ -146,7 +128,8 @@ useHead({ title: 'Top 100 — Orbitra' })
 
 const { getTopRatedMovies, getTopRatedTv } = useTmdb()
 
-const tab = ref<'movie' | 'tv'>('movie')
+const { filters, setFilters } = useRouteFilters({ type: 'movie' })
+const tab = computed<'movie' | 'tv'>(() => filters.value.type === 'tv' ? 'tv' : 'movie')
 const items = ref<TmdbMediaItem[]>([])
 const page = ref(1)
 const totalPages = ref(1)
@@ -184,11 +167,11 @@ async function loadInitial() {
   }
 }
 
-function setTab(next: 'movie' | 'tv') {
-  if (tab.value === next) return
-  tab.value = next
-  loadInitial()
+function setTab(type: 'movie' | 'tv') {
+  setFilters({ type })
 }
+
+watch(tab, () => loadInitial())
 
 async function refresh() {
   await loadInitial()

@@ -50,10 +50,7 @@
               </div>
 
               <div class="flex-1 min-w-0 text-center lg:text-left">
-                <p class="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300/90">
-                  S{{ seasonNum }} · E{{ episode.episode_number }}
-                </p>
-                <h1 class="mt-1 text-3xl sm:text-4xl font-black tracking-tight text-white drop-shadow-lg">
+                <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white drop-shadow-lg">
                   {{ episode.name || 'Untitled episode' }}
                 </h1>
                 <div class="mt-4 flex flex-wrap justify-center lg:justify-start gap-2">

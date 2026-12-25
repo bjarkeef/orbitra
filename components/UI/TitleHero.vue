@@ -29,17 +29,15 @@
         </div>
       </div>
 
-      <div class="flex-1 min-w-0 text-center sm:text-left pb-1">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300/90">
-          {{ kindLabel }}
-        </p>
-        <h1 class="mt-1 text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow-lg">
+      <div class="w-full flex-1 min-w-0 text-center sm:text-left pb-1">
+        <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow-lg">
           <slot name="title">{{ title }}</slot>
         </h1>
         <p v-if="tagline" class="mt-2 text-sm sm:text-base italic text-slate-300/90 max-w-2xl">
           {{ tagline }}
         </p>
         <div class="mt-4 flex flex-wrap justify-center sm:justify-start gap-2">
+          <span class="rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 ring-1 ring-white/10">{{ kindLabel }}</span>
           <slot name="badges" />
         </div>
       </div>

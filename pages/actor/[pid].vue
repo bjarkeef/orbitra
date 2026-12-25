@@ -45,15 +45,18 @@
               </div>
             </div>
 
-            <div class="flex-1 min-w-0 text-center sm:text-left pb-1">
-              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300/90">
-                {{ person.known_for_department || 'Person' }}
-              </p>
-              <h1 class="mt-1 text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow-lg">
+            <div class="w-full flex-1 min-w-0 text-center sm:text-left pb-1">
+              <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow-lg">
                 {{ person.name }}
               </h1>
 
               <div class="mt-4 flex flex-wrap justify-center sm:justify-start gap-2">
+                <span
+                  v-if="person.known_for_department"
+                  class="rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 ring-1 ring-white/10"
+                >
+                  {{ person.known_for_department }}
+                </span>
                 <span
                   v-if="ageLine"
                   class="rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200 ring-1 ring-white/10"
@@ -131,7 +134,7 @@
                 v-if="person.also_known_as?.length"
                 class="mt-6 pt-5 border-t border-slate-700/60"
               >
-                <h3 class="text-sm font-semibold text-slate-400 uppercase tracking-wide">Also known as</h3>
+                <h3 class="text-sm font-semibold text-slate-300">Also known as</h3>
                 <p class="mt-2 text-sm text-slate-300 leading-relaxed">
                   {{ person.also_known_as.join(' · ') }}
                 </p>
