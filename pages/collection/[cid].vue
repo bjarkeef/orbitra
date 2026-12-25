@@ -49,13 +49,10 @@
             <div class="flex-1 min-w-0 pb-2 text-center sm:text-left">
               <NuxtLink
                 to="/collections"
-                class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-indigo-300/90 hover:text-indigo-200 transition-colors mb-3"
+                class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-300 hover:text-indigo-200 transition-colors mb-3"
               >
                 <span aria-hidden="true">←</span> Collections
               </NuxtLink>
-              <p class="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-400/80 mb-2">
-                Franchise collection
-              </p>
               <h1 class="text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-white leading-[1.05] drop-shadow-lg">
                 {{ collection.name }}
               </h1>
@@ -96,7 +93,7 @@
                 class="mt-6 max-w-md mx-auto sm:mx-0"
               >
                 <div class="flex justify-between text-xs text-slate-400 mb-1.5">
-                  <span>Your journey</span>
+                  <span>Your progress</span>
                   <span>{{ progress.percent }}%</span>
                 </div>
                 <div class="h-2.5 rounded-full bg-slate-800/80 overflow-hidden ring-1 ring-white/5">
@@ -130,7 +127,7 @@
                 Watch order
               </h2>
               <p class="text-sm text-slate-500 mt-1">
-                Sorted by release date · rate each film as you go
+                By release date. Rate each film as you go.
               </p>
             </div>
           </div>

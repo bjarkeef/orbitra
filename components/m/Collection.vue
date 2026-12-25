@@ -12,10 +12,7 @@
         <div class="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/85 to-slate-900/70" />
         <div class="relative z-10 flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-indigo-300/90">
-              Collection
-            </p>
-            <h2 class="mt-0.5 text-base sm:text-lg font-bold text-white leading-snug line-clamp-2">
+            <h2 class="text-base sm:text-lg font-bold text-white leading-snug line-clamp-2">
               {{ movie.belongs_to_collection.name }}
             </h2>
             <p

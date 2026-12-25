@@ -1,14 +1,14 @@
 /**
  * Local movie ratings / "seen" markers for collection progress.
- * Stored in localStorage (client) and mirrored to a cookie for SSR-friendly reads.
+ * Stored in localStorage and read in the browser only.
  * Rating scale: 1–10. Having a score counts as "seen" for collection completeness.
  *
  * @module composables/useMovieRatings
  */
 
+/** Older versions also kept ratings in a cookie. It is read once, then removed. */
 const COOKIE_NAME = 'orbitra_movie_ratings'
 const STORAGE_KEY = 'orbitra_movie_ratings'
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 365 * 2 // 2 years
 
 /** Per-movie entry: score 1–10, ISO timestamp when set. */
 export interface MovieRatingEntry {
@@ -34,7 +34,7 @@ function movieKey(id: string | number): string {
 }
 
 /**
- * Parse cookie / stored JSON into a ratings map (invalid entries dropped).
+ * Parse stored JSON into a ratings map (invalid entries dropped).
  */
 export function parseRatingsMap(raw: unknown): MovieRatingsMap {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
@@ -65,6 +65,15 @@ function readLocalStorage(): MovieRatingsMap {
   }
 }
 
+function parseOldCookie(raw: unknown): MovieRatingsMap {
+  try {
+    return parseRatingsMap(typeof raw === 'string' ? JSON.parse(raw) : raw)
+  }
+  catch {
+    return {}
+  }
+}
+
 function writeLocalStorage(map: MovieRatingsMap) {
   if (!import.meta.client) return
   try {
@@ -80,70 +89,24 @@ function writeLocalStorage(map: MovieRatingsMap) {
  * Prefer reading `ratings` (reactive map) in templates; `getRating` also tracks it.
  */
 export function useMovieRatings() {
-  const ratingsCookie = useCookie<string | null>(COOKIE_NAME, {
-    maxAge: COOKIE_MAX_AGE,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    default: () => null,
-  })
+  const oldCookie = useCookie<unknown>(COOKIE_NAME, { default: () => null })
 
   function persist(map: MovieRatingsMap) {
     ratingsState.value = map
     writeLocalStorage(map)
-    try {
-      ratingsCookie.value = Object.keys(map).length ? JSON.stringify(map) : null
-    }
-    catch {
-      ratingsCookie.value = null
-    }
   }
 
   function hydrateOnce() {
     if (hydrated) return
     hydrated = true
-    const fromLs = readLocalStorage()
-    let fromCookie: MovieRatingsMap = {}
-    if (ratingsCookie.value) {
-      try {
-        const parsed
-          = typeof ratingsCookie.value === 'string'
-            ? JSON.parse(ratingsCookie.value)
-            : ratingsCookie.value
-        fromCookie = parseRatingsMap(parsed)
-      }
-      catch {
-        fromCookie = {}
-      }
-    }
-    // Prefer localStorage when it has data (more reliable on client); else cookie
-    const merged
-      = Object.keys(fromLs).length > 0
-        ? { ...fromCookie, ...fromLs }
-        : { ...fromLs, ...fromCookie }
-    ratingsState.value = merged
-    if (import.meta.client && Object.keys(merged).length) {
-      writeLocalStorage(merged)
-      try {
-        ratingsCookie.value = JSON.stringify(merged)
-      }
-      catch {
-        /* ignore */
-      }
-    }
+    ratingsState.value = { ...parseOldCookie(oldCookie.value), ...readLocalStorage() }
+    writeLocalStorage(ratingsState.value)
+    oldCookie.value = null
   }
 
-  // Run in setup so SSR cookie can seed; client merges LS on first call
-  hydrateOnce()
-
-  if (import.meta.client) {
-    onMounted(() => {
-      // Re-merge LS after mount in case cookie hydrated first on SSR
-      const fromLs = readLocalStorage()
-      if (Object.keys(fromLs).length) {
-        ratingsState.value = { ...ratingsState.value, ...fromLs }
-      }
-    })
-  }
+  // Never on the server: this state is shared by every visitor there. Waiting for mount also
+  // keeps the first client render equal to the server's HTML.
+  onMounted(hydrateOnce)
 
   const ratings = computed(() => ratingsState.value)
 

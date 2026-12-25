@@ -95,8 +95,8 @@
             <div class="flex-1 min-w-0 p-5 sm:p-6 flex flex-col">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <p class="text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-500">
-                    Chapter {{ part.watch_order }}
+                  <p class="text-sm text-slate-500">
+                    Film {{ part.watch_order }}
                     <span v-if="yearOf(part)" class="text-slate-600"> · {{ yearOf(part) }}</span>
                   </p>
                   <NuxtLink
@@ -117,7 +117,7 @@
                   v-if="ratingFor(part.id)"
                   class="shrink-0 flex flex-col items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/30 to-violet-600/20 px-4 py-2 ring-1 ring-indigo-400/30 min-w-[4.5rem]"
                 >
-                  <span class="text-[10px] uppercase tracking-wider text-indigo-200/80">Yours</span>
+                  <span class="text-xs text-indigo-200/80">Yours</span>
                   <span class="text-2xl font-black text-indigo-100 leading-none">{{ ratingFor(part.id).score }}</span>
                   <span class="text-[10px] text-indigo-300/70">/ 10</span>
                 </div>
@@ -212,7 +212,7 @@
         <div class="w-2/3 min-w-0 flex flex-col gap-2 flex-1">
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <p class="text-sm text-slate-500">
                 Watch order #{{ part.watch_order }}
               </p>
               <NuxtLink

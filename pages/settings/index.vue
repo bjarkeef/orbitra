@@ -1,9 +1,8 @@
 <template>
   <div class="page-shell max-w-2xl pb-16">
-    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300/90">Preferences</p>
-    <h1 class="mt-2 text-3xl sm:text-4xl font-black text-slate-100 tracking-tight">Settings</h1>
+    <h1 class="text-3xl sm:text-4xl font-black text-slate-100 tracking-tight">Settings</h1>
     <p class="mt-2 text-sm text-slate-400 leading-relaxed">
-      Stored in cookies so they work with server rendering. Watch region drives providers and Discover filters.
+      Saved in this browser.
     </p>
 
     <section class="section-card mt-8" aria-labelledby="region-settings-heading">
@@ -11,7 +10,7 @@
         Watch country
       </h2>
       <p class="mt-2 text-sm text-slate-400 leading-relaxed">
-        Used for “Where to watch”, Discover provider filters, and Search “on my services”.
+        Used for “Where to watch”, Discover, Tonight and the streaming filter in Search.
       </p>
       <label class="mt-5 block text-sm">
         <span class="text-slate-400">Country / region</span>

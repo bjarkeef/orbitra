@@ -15,8 +15,6 @@
     </div>
 
     <div class="relative max-w-screen-2xl mx-auto px-4 sm:px-6 min-h-hero sm:min-h-hero-sm flex flex-col justify-end pb-10 pt-20">
-      <p class="text-xs uppercase tracking-hero text-indigo-300/90 mb-3">Now featuring</p>
-
       <!-- Same boxes as the loaded copy + slide dots, so nothing moves when they arrive -->
       <div v-if="loading" class="sk-scope max-w-2xl" aria-busy="true">
         <div class="min-h-hero-copy sm:min-h-hero-copy-sm">

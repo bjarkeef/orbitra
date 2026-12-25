@@ -52,7 +52,7 @@
           aria-hidden="true"
         />
         <span class="text-sm text-slate-200 truncate flex-1">{{ n.label }}</span>
-        <span class="text-[10px] uppercase text-slate-500 shrink-0">{{ typeShort(n) }}</span>
+        <span class="text-xs text-slate-500 shrink-0">{{ typeShort(n) }}</span>
         <span v-if="n.collabCount && n.collabCount >= 2" class="text-[10px] font-bold text-rose-300 tabular-nums">
           ×{{ n.collabCount }}
         </span>
@@ -98,10 +98,10 @@ const sorted = computed(() => {
 })
 
 function typeShort(n: GraphNode) {
-  if (n.type === 'actor') return 'center'
-  if (n.type === 'project') return n.mediaType === 'tv' ? 'tv' : 'movie'
-  if (n.type === 'repeat') return 'repeat'
-  return 'co-star'
+  if (n.type === 'actor') return 'Center'
+  if (n.type === 'project') return n.mediaType === 'tv' ? 'TV' : 'Movie'
+  if (n.type === 'repeat') return 'Repeat'
+  return 'Co-star'
 }
 
 function dotClass(type: string) {

@@ -5,16 +5,17 @@
       <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-indigo-500/14 via-transparent to-transparent pointer-events-none" />
 
       <div class="relative page-shell !pb-10 !pt-10 sm:!pt-14">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300/90">
-          Browse
-        </p>
-        <h1 class="mt-2 text-3xl sm:text-5xl font-black tracking-tight text-white max-w-2xl">
+        <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white max-w-2xl">
           Discover
         </h1>
         <p class="mt-3 text-sm sm:text-base text-slate-400 max-w-xl leading-relaxed">
-          Browse the TMDB catalogue with optional region and streaming filters.
-          Defaults to <strong class="text-slate-300 font-medium">everything</strong> — narrow down when you want.
+          Find movies and shows by genre, streaming service or rating.
         </p>
+        <!-- These two have no tab of their own in the phone menu -->
+        <div class="mt-5 flex gap-2 md:hidden">
+          <NuxtLink to="/100" class="pill pill-idle">Top 100</NuxtLink>
+          <NuxtLink to="/collections" class="pill pill-idle">Collections</NuxtLink>
+        </div>
       </div>
     </header>
 
@@ -23,7 +24,7 @@
         <!-- Region (on-page) -->
         <div class="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-6">
           <label class="block text-sm flex-1 max-w-md">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Watch region</span>
+            <span class="text-sm font-semibold text-slate-300">Watch region</span>
             <select
               class="input-field mt-2 w-full"
               :value="watchRegion"
@@ -39,13 +40,13 @@
             </select>
           </label>
           <p class="text-xs text-slate-500 sm:pb-3">
-            Used for service logos and “where you can watch” filters. Saved like Settings.
+            Also changes your country in Settings.
           </p>
         </div>
 
         <!-- Media -->
         <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Media</p>
+          <p class="text-sm font-semibold text-slate-300 mb-2">Type</p>
           <div class="flex flex-wrap gap-2" role="tablist" aria-label="Media type">
             <button
               v-for="opt in mediaOptions"
@@ -55,7 +56,7 @@
               :aria-selected="media === opt.id"
               class="pill"
               :class="media === opt.id ? 'pill-active' : 'pill-idle'"
-              @click="media = opt.id"
+              @click="setMedia(opt.id)"
             >
               {{ opt.label }}
             </button>
@@ -64,7 +65,7 @@
 
         <!-- Availability — default Any -->
         <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Availability</p>
+          <p class="text-sm font-semibold text-slate-300 mb-2">Availability</p>
           <div class="flex flex-wrap gap-2" role="group" aria-label="Monetization">
             <button
               v-for="opt in monetizationOptions"
@@ -72,7 +73,7 @@
               type="button"
               class="pill"
               :class="monetization === opt.id ? 'pill-active' : 'pill-idle'"
-              @click="monetization = opt.id"
+              @click="setFilters({ availability: opt.id })"
             >
               {{ opt.label }}
             </button>
@@ -81,7 +82,7 @@
 
         <!-- Sort -->
         <div>
-          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Sort by</p>
+          <p class="text-sm font-semibold text-slate-300 mb-2">Sort by</p>
           <div class="flex flex-wrap gap-2" role="group" aria-label="Sort">
             <button
               v-for="opt in sortOptions"
@@ -89,7 +90,7 @@
               type="button"
               class="pill"
               :class="sortBy === opt.id ? 'pill-active' : 'pill-idle'"
-              @click="sortBy = opt.id"
+              @click="setFilters({ sort: opt.id })"
             >
               {{ opt.label }}
             </button>
@@ -99,10 +100,10 @@
         <!-- Genre (TMDB genre list for current media) -->
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p class="text-sm font-semibold text-slate-300">
               Genre
-              <span class="normal-case font-normal text-slate-500 tracking-normal ml-1">
-                — {{ selectedGenreName || 'all' }}
+              <span class="font-normal text-slate-500 ml-1">
+                {{ selectedGenreName || 'All' }}
               </span>
             </p>
             <button
@@ -154,10 +155,10 @@
         <!-- Compact service logos (expand for full list) -->
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p class="text-sm font-semibold text-slate-300">
               Service
-              <span class="normal-case font-normal text-slate-500 tracking-normal ml-1">
-                — {{ selectedProviderName || 'all' }}
+              <span class="font-normal text-slate-500 ml-1">
+                {{ selectedProviderName || 'All' }}
               </span>
             </p>
             <div class="flex items-center gap-3">
@@ -323,7 +324,7 @@
                   v-if="monetization !== ANY_MONETIZATION"
                   type="button"
                   class="btn-secondary !bg-slate-800"
-                  @click="monetization = ANY_MONETIZATION"
+                  @click="setFilters({ availability: ANY_MONETIZATION })"
                 >
                   Any availability
                 </button>
@@ -379,16 +380,36 @@ const sortOptions = [
   { id: 'primary_release_date.desc', label: 'Newest' },
 ] as const
 
-const media = ref<'movie' | 'tv'>('movie')
+const { filters, setFilters } = useRouteFilters({
+  type: 'movie',
+  availability: ANY_MONETIZATION,
+  sort: 'popularity.desc',
+  genre: '',
+  service: '',
+})
+const { savedPages, savePages } = useLoadedPages()
+
+const media = computed<'movie' | 'tv'>(() => filters.value.type === 'tv' ? 'tv' : 'movie')
 /** Default: all monetization types (no narrow stream-only gate). */
-const monetization = ref(ANY_MONETIZATION)
-const sortBy = ref('popularity.desc')
-/** Default: all services (null). */
-const selectedProviderId = ref<number | null>(null)
-const selectedProviderName = ref('')
-/** Default: all genres (null). */
-const selectedGenreId = ref<number | null>(null)
-const selectedGenreName = ref('')
+const monetization = computed(() =>
+  monetizationOptions.find(o => o.id === filters.value.availability)?.id ?? ANY_MONETIZATION,
+)
+const sortBy = computed(() =>
+  sortOptions.find(o => o.id === filters.value.sort)?.id ?? 'popularity.desc',
+)
+/** Null means all services / all genres. */
+const selectedProviderId = computed(() => idFrom(filters.value.service))
+const selectedGenreId = computed(() => idFrom(filters.value.genre))
+const selectedProviderName = computed(() =>
+  selectedProviderId.value == null
+    ? ''
+    : providerList.value.find(p => p.provider_id === selectedProviderId.value)?.provider_name || 'Selected service',
+)
+const selectedGenreName = computed(() =>
+  selectedGenreId.value == null
+    ? ''
+    : genreList.value.find(g => g.id === selectedGenreId.value)?.name || 'Selected genre',
+)
 const page = ref(1)
 const loadingMore = ref(false)
 /** Collapsed row: logos only; expand for the full catalogue. */
@@ -401,6 +422,15 @@ const monetizationLabel = computed(
 const sortLabel = computed(
   () => sortOptions.find(o => o.id === sortBy.value)?.label || 'Sorted',
 )
+
+function idFrom(raw: string): number | null {
+  return /^\d{1,6}$/.test(raw) ? Number(raw) : null
+}
+
+/** Genres and services differ between movies and TV, so switching clears them. */
+function setMedia(type: 'movie' | 'tv') {
+  setFilters({ type, genre: '', service: '' })
+}
 
 function onRegionChange(ev: Event) {
   const el = ev.target as HTMLSelectElement | null
@@ -517,11 +547,15 @@ const {
 } = useLazyAsyncData(
   () => discoverKey.value,
   async () => {
-    page.value = 1
     const fn = media.value === 'tv' ? discoverTv : discoverMovies
-    const res = await fn(buildDiscoverOpts(1))
+    // Coming back to a long list: load as many pages as before.
+    const pages = await Promise.all(
+      Array.from({ length: savedPages() }, (_, i) => fn(buildDiscoverOpts(i + 1))),
+    )
+    const res = pages[0]!
+    page.value = pages.length
     return {
-      results: res.results || [],
+      results: pages.flatMap(p => p.results || []),
       total_pages: res.total_pages || 1,
       total_results: res.total_results ?? null,
     }
@@ -549,43 +583,23 @@ function logoSrc(path: string | null | undefined) {
   return imageUrl(path, 'w185')
 }
 
-function toggleProvider(p: { provider_id: number, provider_name?: string }) {
-  if (selectedProviderId.value === p.provider_id) {
-    clearProvider()
-  }
-  else {
-    selectedProviderId.value = p.provider_id
-    selectedProviderName.value = p.provider_name || ''
-  }
+function toggleProvider(p: { provider_id: number }) {
+  setFilters({ service: selectedProviderId.value === p.provider_id ? '' : String(p.provider_id) })
 }
 
 function clearProvider() {
-  selectedProviderId.value = null
-  selectedProviderName.value = ''
+  setFilters({ service: '' })
 }
 
-function toggleGenre(g: { id: number, name?: string }) {
-  if (selectedGenreId.value === g.id) {
-    clearGenre()
-  }
-  else {
-    selectedGenreId.value = g.id
-    selectedGenreName.value = g.name || ''
-  }
+function toggleGenre(g: { id: number }) {
+  setFilters({ genre: selectedGenreId.value === g.id ? '' : String(g.id) })
 }
 
 function clearGenre() {
-  selectedGenreId.value = null
-  selectedGenreName.value = ''
+  setFilters({ genre: '' })
 }
 
-watch(media, () => {
-  clearProvider()
-  clearGenre()
-  providersExpanded.value = false
-})
-
-watch(watchRegion, () => {
+watch([media, watchRegion], () => {
   providersExpanded.value = false
 })
 
@@ -603,6 +617,7 @@ async function loadMore() {
         results: [...(resultsData.value.results || []), ...(res.results || [])],
       }
     }
+    savePages(next)
   }
   catch {
     /* ignore */

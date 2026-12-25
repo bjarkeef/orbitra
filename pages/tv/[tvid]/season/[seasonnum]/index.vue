@@ -41,12 +41,12 @@
               </div>
             </div>
 
-            <div class="flex-1 min-w-0 text-center sm:text-left pb-1">
+            <div class="w-full flex-1 min-w-0 text-center sm:text-left pb-1">
               <NuxtLink
                 :to="'/tv/' + tvId"
-                class="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-300/90 hover:text-indigo-200 transition-colors"
+                class="text-sm font-semibold text-indigo-300 hover:text-indigo-200 transition-colors"
               >
-                {{ showName || 'TV series' }}
+                <span aria-hidden="true">←</span> {{ showName || 'TV series' }}
               </NuxtLink>
               <h1 class="mt-1 text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow-lg">
                 {{ season.name }}

@@ -1,5 +1,5 @@
 <template>
-  <div class="orbitra-shell min-h-screen flex flex-col bg-slate-900">
+  <div class="orbitra-shell min-h-screen flex flex-col bg-slate-900 pb-16 md:pb-0">
     <!-- Thin route progress — shows while client navigates / payloads load -->
     <div
       class="pointer-events-none fixed inset-x-0 top-0 z-progress h-0.5 overflow-hidden"
@@ -17,6 +17,7 @@
       <slot />
     </div>
     <UITheFooter />
+    <UIBottomNav />
   </div>
 </template>
 
