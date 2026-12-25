@@ -15,6 +15,23 @@ User-agent: omgili
 User-agent: ImagesiftBot
 Disallow: /
 
+# Bing: overview pages only. Every movie, show and person links to dozens more, so crawling them
+# never ends, and Bingbot used up the hosting quota doing it (Dec 2026).
+# Bingbot reads only this section, not the one for everyone else, so all rules are repeated here.
+User-agent: bingbot
+Disallow: /m/
+Disallow: /tv/
+Disallow: /actor/
+Disallow: /orbit/
+Disallow: /collection/
+Disallow: /api/
+Disallow: /search
+Disallow: /discover
+Disallow: /tonight
+Disallow: /settings
+Disallow: /*?*
+Crawl-delay: 30
+
 # Everyone else: main pages are fine; skip the API, query-driven pages and deep episode trees.
 User-agent: *
 Disallow: /api/
